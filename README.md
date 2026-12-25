@@ -73,12 +73,14 @@ playing against another person.
 | Path | What it is |
 |---|---|
 | `plastic-warfare.html` | **The game.** This is the whole thing — open it to play. |
-| `source/` | The same game as 36 readable files; `./build.sh` assembles them into the file above. |
+| `source/` | The same game as 37 readable files; `./build.sh` assembles them into the file above. |
 | `assets/snd/` | The sound effects as playable mp3 files — they also ride inside the game file, so it stays self-contained. |
 | `assets/mus/` | The four soundtrack tracks as playable mp3 files, plus the loop points — they ride inside the game file too. |
 | `assets/img/` | The sprite textures as viewable webp images — same deal: they also ride inside the game file. |
 | `assets/nrm/` | The textures' normal maps — the per-pixel surface directions the lighting uses. |
-| `harness/` | The automated test suite: 90 test files that play the game headlessly and check nothing broke. |
+| `harness/` | The automated test suite: around 100 test files that play the game headlessly and check nothing broke. |
+| `CLAUDE.md` | The short guide a new working session reads first. |
+| `HISTORY.md` | The finished releases, one chapter each: what changed, why, and what was learned. |
 | `harness/README.md` | The full development record — the design decisions, the balance measurements, and the traps learned at every version. |
 | `tools/` | The offline pipelines that make the art and sound: the sound renderer, the music loop-cutter and packer, and the four steps that turn the game's own painters into textures and normal maps. |
 

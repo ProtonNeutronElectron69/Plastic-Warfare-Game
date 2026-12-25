@@ -1,24 +1,26 @@
-# Plastic Warfare headless test harness (updated at v110)
+# Plastic Warfare headless test harness (updated at v114)
 
 This is the development record: every release, what it was told to build, what it
 actually cost, and the traps learned. If you are new to the project, read
-`../CLAUDE.md` first — it is the short orientation and points back here.
+`../CLAUDE.md` first — it is the short orientation and points back here — and
+`../HISTORY.md` for a one-chapter summary of each release.
 
 **How to read this file, because it is not in release order and it is long.**
 It grew by prepending onto the MIDDLE: about a sixth of the way down (search for
-`## v110`) the per-release chapters begin and run newest-first back to v88, under
+`## v114`) the per-release chapters begin and run newest-first back to v88, under
 ~1,100 lines of finished roadmap history plus `## Assembly` and `## Running`. The
 roadmap chapters are HISTORY, not work in flight — the last of the three landed
 at v97 and nothing is outstanding. Practical route:
 
-- **What shipped recently:** the `## v110`, `## v109` and `## v108` sections
-  (v107 has three owner passes of its own; `## v104` covers v104 through
+- **What shipped recently:** the `## v114`, `## v113` and `## v112` sections, and on
+  down (v107 has three owner passes of its own; `## v104` covers v104 through
   v104.4 in one chapter). Each one is the finding, the change, and what it
   measured.
 - **How to build and run the suite:** `## Assembly` and `## Running`, about a
-  fifth of the way down. `../CLAUDE.md` has the two commands; these have the why.
-- **Where the balance stands:** `## v103 POST-MERGE MEASUREMENT` — 32 matches on
-  the current build. `## v90 BALANCE BASELINE` below it keeps the reasoning.
+  tenth of the way down. `../CLAUDE.md` has the two commands; these have the why.
+- **Where the balance stands:** the last tables of `## v113`, measured with
+  the bots' doctrine held still. `## v103 POST-MERGE MEASUREMENT` is superseded by
+  it, and `## v90 BALANCE BASELINE` is kept for its reasoning.
 - **What each release's tail covers:** `## Contents`, near the foot of the file.
   Bring it forward with your release; it went six versions stale once.
 - **How to SEE the game:** `## Running`, and `harness/hud_shot.sh` for one
@@ -43,7 +45,7 @@ worth fixing, because a heading is what a new session reads first.
 
 The game went to **textured sprites with per-pixel lighting and recorded
 audio**, one phase per release. The short version and the landed-state map are
-in `../CLAUDE.md`; this section is the evidence the decision rested on, the
+in `../HISTORY.md`; this section is the evidence the decision rested on, the
 alternatives that were weighed, and the per-phase records.
 
 **Scope, stated as a boundary rather than a wish.** Isometric 2D stays. The
@@ -913,6 +915,9 @@ file without puppeteer, without a node package, and without a server:
       --window-size=1600,900 --virtual-time-budget=20000 \
       --screenshot=/tmp/frame.png "file:///abs/path/to/plastic-warfare.html"
 
+(If that never exits, use the headless shell instead; `../CLAUDE.md` has the
+one-line override, found 2026-12-25.)
+
 **`./hud_shot.sh out/frame.png` is that recipe kept** (v110), because the command
 above only gets you the MENU and every release from v107 to v110 then hand-rolled
 the same boot-and-inject script to see a real match. It takes a map, an army, a
@@ -957,7 +962,7 @@ because v91 made that file GENERATED and moved every edit into `source/`.
 
 **The rule it states did NOT go away and still governs**: a one-shot is spent
 the moment it runs, and only the CURRENT release's one-shots ship. In `harness/`
-that is honoured exactly - one pair, `recut_v99.js` / `repin_v99.py`, carried
+that is honoured exactly - one pair (`recut_v113.js` / `repin_v113.py` as of v114), carried
 forward by the release that MOVES the trails rather than by every release, which
 is why the pair is a version behind the game (see `../CLAUDE.md`).
 
@@ -6891,7 +6896,7 @@ byte-identical), **tail_v92** (T67, the recorded takes and their manifest),
 (T72, normal maps and per-pixel lighting), **tail_v96_1** (T73, the graphics
 feedback pass) and **tail_v97** (T74, device pixels, SS=4 and the molded-detail
 kit). Each is written up in the roadmap-3 chapter at the top of this file; the
-one-line version of what each pins is in `../CLAUDE.md`.
+one-line version of what each pins is in `../HISTORY.md`.
 
 v98 adds tail_v98.js (T75), riding segment 3 and listed last in tails.txt. The
 suite stands at 5,500 checks (5,395 at v97).
