@@ -429,6 +429,29 @@ const PAINT_AI_N=3;      // Paint: enemy ground units inside the box before a bo
    map - the map-wide recall was half of the jitter the release fixes. */
 const AI_DEF_R=24;       // defend recall: tiles from the intruder inside which a unit responds
 const AI_DEF_N=5;        // ...and how many respond per intruder, closest first - the picket, not the army
+/* v115 THE BOT ECONOMY. Measured in duels that seat new brains against v114 ones
+   in the SAME match (harness/duel_v115.sh): a bot's army was never held back by
+   its tactics, it was held back by nine trucks and two or three outposts. The
+   truck target follows the plastic in REACH of the bot's own drop-offs, not the
+   drop-off count alone: the greedier version won more duels, but with every bot
+   on it the map was stripped by minute seven and armies dwindled to one or two
+   men. None of these is stored, hashed or serialized. */
+const AI_TRUCK_BASE=4;   // trucks a bot wants before counting drop-offs
+const AI_TRUCK_PER=4;    // ...and per finished drop-off (HQ and outposts)
+const AI_TRUCK_MAX=22;   // ...and never more than this
+const AI_TRUCK_MIN=3;    // what it keeps when the plastic in reach has run dry
+const AI_TRUCK_PILE=500; // plastic in reach that justifies one more truck above that
+const AI_TRUCK_R=14;     // tiles from a drop-off that count as in reach
+const AI_TRUCK_HOT=9;    // no truck is trained at a drop-off with an armed foe this close
+const AI_OUTPOSTS=[4,5]; // outposts a bot wants: [small map, map of 64 tiles or more]. Was 2 and 3
+const AI_OUT_NEXT=[60,50]; // [base,jitter] AI-ticks from one outpost to the next. Was 130 and 130
+/* ...and the gather. A wave used to set off from wherever its men stood and arrive
+   strung out, under half of it near the leader at first contact. */
+const AI_FORM_MIN=22;    // only a march longer than this gathers on the way
+const AI_FORM_R=16;      // tiles short of the objective the wave gathers at
+const AI_FORM_NEAR=7;    // a man this close to the gathering point has arrived
+const AI_FORM_SHARE=0.75;// the wave goes in once this share of it has
+const AI_REINF_N=5;      // reinforcements leave for a live wave in squads of this many, never singly
 /* ---------------- DAY / NIGHT CYCLE ----------------
    v101: the battlefield clock. A full cycle takes DAY_CYCLE_T sim-seconds and every
    match starts at a random point in it (G.dayOff, drawn from srand() in newGame,

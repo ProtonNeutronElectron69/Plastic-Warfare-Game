@@ -22,10 +22,10 @@ section('T24 v44: medic station keeping');
    repin_v73.py for the instrumented counts and for why the four tables that
    passed unedited are blind to a unit-stat edit rather than evidence of one. */
 const BASE45_AI={
-  'backyard:dm:normal:green:3:441001': [3598058489, 1539288572, 1838268867],
-  'kitchen:ctf:hard:tan:2:441002': [2065990266, 1481954880, 2796172050],
-  'sandbox:koth:easy:gray:3:441003': [1113269030, 276140694, 3251284520],
-  'livingroom:dm:hard:blue:3:441004': [1511944837, 848383326, 657576045],
+  'backyard:dm:normal:green:3:441001': [3316464293, 401013117, 1855252478],
+  'kitchen:ctf:hard:tan:2:441002': [2160572731, 1262321792, 904829763],
+  'sandbox:koth:easy:gray:3:441003': [2190718121, 1797403809, 500118804],
+  'livingroom:dm:hard:blue:3:441004': [3326235242, 1092976230, 3879082782],
 };
 // every key a v43 medic could carry into a snapshot (captured from the v43 build),
 // plus 'mesc': the v44.1 order tag, movement-only and deliberately unhashed. It is

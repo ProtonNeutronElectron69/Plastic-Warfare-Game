@@ -16,6 +16,17 @@ out in Python, which Blender turns into one smooth moulded piece.
 **To change a model:** edit its function, run `./build.sh units` (or `buildings`,
 or `yard`), then `./build.sh` at the root of the repository.
 
+## The style, set by the owner
+
+- **The original drawing is the design.** Keep its pose, props, colours and outline
+  and make it solid. Do not redesign.
+- **Crisp, not bubbly.** `BEV` in `kit.py` scales every rounded edge at once. Keep
+  parts slim and the plastic dry.
+- **About 1.3 times the drawing on screen.** `V3_MAN` and the `s` column of `V3_U`.
+- **Contrast tells units apart at a glance.** Use the ready-made materials: `K()`
+  black, `GL()` glass, `WH()` white, `RD()` red, `OR()` orange tips, `GD()` gold,
+  `GY()` and `DK()` metal, `WD()` and `WK()` wood, `BG()` sandbag.
+
 ## The rules the game relies on
 
 - One unit of length is one tile of the board. Height is up, and a model faces

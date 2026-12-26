@@ -36,6 +36,7 @@ first. Since then:
 | v112 | owner pass | the invite handshake says what went wrong instead of hanging: measured with two real browsers first (a slow reply was never the failure), a longer wait for a public address, "Wi‑Fi only" and "Couldn't reach" in plain words, no relay by instruction |
 | **v113** | **item 3 in part, item 7** | the balance pass, measured with the doctrine held still: the two defensive doctrines were starving (an outpost three minutes late), Blue was fielding an army of signals men, Gray's trucks paid its speed tax. The owner reviewed the measured draft and chose the levers: Green's discount 8% → 5%, Blue's hull kept at −10%, the Runner as support at two per ten fighters, the exclusive-unit quota kept for every army |
 | v114 | owner pass | four graphical upgrades to v111's building animations: the Guard Tower's beam is three times as long and a real hole in the night (the ground inside it keeps its daylight; what a unit can SEE is untouched), the Barracks, Garage and Foundry smoke in earnest and the two shops run continuously, every flag is 1.45× with a dark edge, Blue's turbine is 50% taller with 75% longer blades (one texture re-rendered) |
+| **v115** | owner pass | the computer opponents: more trucks and outposts, no hoarded batteries, attacks that gather before they go in, allies no longer counted as enemies; and for every army, the player's included, units that walk round fires, settle instead of shoving, and make way. Won 15 of 16 four-army matches against v114's bots |
 | **v116** | owner pass | the Backyard in 3D: every unit, building, creature and yard object as a real moulded model under one real light, with the classic look kept whole underneath as the fallback and as a switch. The other six maps wait for the owner's verdict (v115 is the computer-opponent pass, worked in parallel) |
 
 ## v116 — the Backyard in 3D (not part of a roadmap)
@@ -44,7 +45,7 @@ The owner, on 2026-12-25: the maps and decorations "always looked too flat and
 out of place", the units "looked to be made of too few simple shapes", none of it
 felt "plastic-y" enough. A working sample came first, the owner played it (111 to
 144 frames a second on their 144Hz screen) and chose full 3D, Backyard first.
-`tail_v116.js` (T100, 57 checks; the suite is 7,154). Full evidence in the v116
+`tail_v116.js` (T100, 79 checks; the suite is 7,222). Full evidence in the v116
 section of `harness/README.md`. **No trail moved and no repin was due.**
 
 - **Why it looked flat, and why another texture pass could not fix it.** Vehicles
@@ -80,9 +81,65 @@ Three things worth carrying forward:
   on the side nobody will ever look at. `mir()` in `tools/models/buildings.py`
   turns them round.
 
+**The owner's verdict on the first draft, and what changed (2026-12-26, before the
+merge).** "Very good overall", but "too cartoonish and 'bubbly'", too far from the
+original designs, and missing "the contrasting color features". They were given a
+numbered gallery of all 50 pairs and sent back a list. Every model on it was
+rebuilt from its drawing, and so were the ones that shared the fault:
+
+- **Crisp, not puffy.** Edges are cut to 42% of their old rounding, parts are
+  slimmer, the plastic is drier and has a fine grain.
+- **About 1.3 times the drawing**, where soldiers had been 1.7.
+- **The contrast is back:** black guns, tracks, tyres and rotors (on the two tanks,
+  the tracks only), light blue glass, red and orange noses, white crosses and
+  aerials, brown crates, gray drums. Flags fly the army's own colour.
+- **The badges float again** over six buildings (`V3_ICON`), drawn by the view.
+- **Salvage heaps are the colour of the army that lost them**, and a unit's is
+  always smaller than a building's. No new state: `v3Scrap` reads both facts off
+  the shade `kill()` already gives the heap, .8 for a unit and .78 for a building.
+
+The lesson: **a new look is not a licence to redesign.** The brief was the depth and
+the plastic; the designs were never the complaint.
+
 **Still the old drawings, on purpose:** the portraits, the build-menu tiles, the
 Field Manual, the menu parade, the placement outline and what falls from the sky
 under a parachute.
+
+## v115 — the bots get an economy, and everybody learns to walk (not part of a roadmap)
+
+The owner asked for a hard look at the AI, chose Easy, Normal and Hard alike, then
+asked for unit navigation and combat logic beside it. `tail_v115.js` (T101, 46
+checks; the suite is 7,143 now); full evidence in the v115 section of
+`harness/README.md`. **Every trail moved and all five tables were recut** with
+`recut_v115` / `repin_v115`; no board moved.
+
+**Bots only:** the truck fleet follows the plastic in reach (`AI_TRUCK_*`, was a flat
+nine at most) and is not rebuilt under fire; two more outposts, sooner; a truck
+leaves the battery pile when the bank is lopsided; a long assault gathers
+`AI_FORM_R` short of its objective and goes in together; reinforcements leave in
+fives; `powAt` no longer reads an ally as an enemy; a soldier shooting something
+harmless turns on what can shoot him.
+
+**Every army, the player's included:** ground units walk round fires (`PF_FIRE`), an
+unreachable order walks to the nearest reachable tile, a man whose spot is taken has
+arrived, and a parked man steps aside for a marching friend unless told to hold.
+
+Against v114's bots in the same match: 15 of 16 with four armies, 23 of 24 one on
+one, 7 of 8 on Easy, 8 of 8 on Hard.
+
+Four things worth carrying forward:
+
+- **TO MEASURE STRENGTH, SEAT THE OLD BRAIN AND THE NEW ONE IN THE SAME MATCH.** A
+  batch where every bot changes cannot show it. `duel_v115.sh` does this against any
+  revision (`OLD=`).
+- **A RELEASE CAN WIN 15 OF 16 WITH ONE OF ITS PARTS DEAD.** The gather was struck on
+  the tick it was set in the first build, and every duel still came back a landslide.
+  The check on the mechanism found it; the outcome never would have.
+- **A list read at the top of `aiTick` is stale after the launch block.** `wu99` and
+  `waveLive` predate a wave launched further down the same tick.
+- **Eight ideas were tested and lost** (holding for odds, more home defence, raids on
+  drop-offs, target ranking, kiting and others). The table is in the harness README;
+  read it before proposing one again.
 
 ## v114 — four graphical upgrades to the building animations (not part of a roadmap)
 

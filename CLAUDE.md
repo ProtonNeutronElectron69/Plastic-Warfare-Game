@@ -19,7 +19,7 @@ I build", that is the section.
 ## The shape of the project
 
 The game is **assembled from `source/`** into one file, `plastic-warfare.html`
-(~12.4MB), by `./build.sh` at the repo root. Everything — simulation, rendering,
+(~13.4MB), by `./build.sh` at the repo root. Everything — simulation, rendering,
 audio, UI, netcode — is still one `<script>` block in the shipped file; it is
 written as 40 files listed in `source/order.txt`. Nothing is downloaded at play
 time; the one piece of third-party code, three.js, is bundled in (v116).
@@ -55,8 +55,7 @@ lead with implementation detail unless asked.
 
 ## Where the game stands (v116)
 
-The game is at **v116**. (v115 is the computer-opponent pass; check the ledger for
-whether it has landed.) Roadmaps 1 to 3 are complete, every release has shipped as
+The game is at **v116**. Roadmaps 1 to 3 are complete, every release has shipped as
 its own PR and merged, and **nothing is in flight**, so a fresh session starts from
 `origin/main` with no handover state to reconstruct. The one-line-per-release ledger
 is at the top of `HISTORY.md`.
@@ -72,7 +71,7 @@ is at the top of `HISTORY.md`.
 
 ```sh
 cd harness && ./build.sh && ./triage.sh     # ~30s: proves the tree is sound
-QUIET=1 ./seg.sh all                        # ~400s: 7,154 checks, expect 0 failures
+QUIET=1 ./seg.sh all                        # ~400s: 7,222 checks, expect 0 failures
 ```
 
 **One known flake, and it is not yours.** `T43.M` fails roughly one run in four,
@@ -113,7 +112,7 @@ a doc comment edited after the last build is enough to fail `--check`.
 
 ```sh
 ./triage.sh              # ~25s: "did the simulation move, and which tails care?"
-QUIET=1 ./seg.sh all     # full suite in parallel, ~400s. 7,154 checks at v116.
+QUIET=1 ./seg.sh all     # full suite in parallel, ~400s. 7,222 checks at v116.
 QUIET=1 ./seg.sh 1       # or a single segment: 1, 2a, 2b, 2c, 3
 python3 verify_v58.py    # 32 extra source-text checks, not part of seg.sh
 ```
@@ -129,10 +128,11 @@ five baseline tables behind the 42-pin layout gate. Copy the current
 `recut_vNN.js` / `repin_vNN.py` pair forward to the new version and delete the
 old one; only the current release's one-shots ship.
 
-**The pair in the tree is `recut_v113` / `repin_v113`** — the pair is carried
+**The pair in the tree is `recut_v115` / `repin_v115`** — the pair is carried
 forward by the release that MOVES the trails, not by every release. Do not read
 the version on those two files as the version of the game; read it as "the last
-release that had to repin". v113 carried v106's pair forward unchanged in shape, and that shape is the ORDINARY one to copy:
+release that had to repin". v115 carried v113's pair forward, and v113 v106's,
+unchanged in shape, and that shape is the ORDINARY one to copy:
 it recuts the five trail tables only, and it walks the 42-pin layout gate as a
 REFUSAL. v103's pair (now retired) was the one exception — it recut the layout
 pins too and ran that gate as its own inverse, because v103 changed map
@@ -194,6 +194,10 @@ SEEDS="7 8" ./probe_v106.sh              # carrier-ticks a CPU unit has it switc
                          # with carriers and no on-ticks is an ability the bots own and
                          # never use - which is what v106 was written to find
 ./probe_v113.sh          # BALANCE: the bots' doctrine held still, so only the army varies
+./probe_v115.sh          # how units WALK (stuck, standing in fire) and what they shoot at
+./duel_v115.sh           # is this brain STRONGER? It and an older one share each match, so
+OLD=origin/main SHAPE=duel ./duel_v115.sh   # 50% means no difference. The only tool here
+                         # that can answer that; a batch where every bot changes cannot
 ```
 
 All of them stand on `sim.sh`'s footing — nothing they print is pinned, and none is
@@ -366,29 +370,28 @@ The two that remain, in the order the notes have always suggested:
    conscious edit, never a loosened one. *Impact medium · effort high · balance
    risk high.*
 
-## Where the balance stands (v113, the last time anyone measured)
+## Where the balance stands (v115, the last time anyone measured)
 
 Bot-against-bot matches with every bot on the same doctrine, 32 matches over two
 seed sets. An even game is 25% wins each:
 
-| army | wins | trade rate (kills per loss), per batch |
-|---|---|---|
-| Tan | 14/32 (44%) | 1.16 / 1.59 |
-| Green | 11/32 (34%) | 1.25 / 0.96 |
-| Gray | 5/32 (16%) | 0.95 / 0.98 |
-| Blue | 2/32 (6%) | 0.61 / 0.56 |
+| army | wins | trade rate (kills per loss), per batch | wins at v113 |
+|---|---|---|---|
+| Tan | 15/32 (47%) | 1.41 / 1.40 | 14/32 |
+| Gray | 8/32 (25%) | 1.11 / 1.10 | 5/32 |
+| Green | 7/32 (22%) | 0.95 / 1.02 | 11/32 |
+| Blue | 2/32 (6%) | 0.58 / 0.57 | 2/32 |
 
 - **Blue is the known weak army, and it is not on the to-do list.** The measurement
   points at its −10% hull; the owner declined to change that at v113 and struck
   Blue's trade rate from the roadmap on 2026-09-12, so work on it only if asked.
-  Blue's trucks got their +15% speed back after this table was cut, unmeasured.
 - **Sixteen matches resolve about two wins either way**, and bots are not people.
   Use two seed sets before believing any number.
 - **Reproduce with `cd harness && ./probe_v113.sh`**, not `sim.sh`: a default batch
   mixes army with doctrine, which is how nine releases of tables misled us.
 
-The full tables are in the v113 section of `harness/README.md`; the older baselines
-and their reasoning are in the balance chapter of `HISTORY.md`.
+The full tables are in the v115 and v113 sections of `harness/README.md`; the older
+baselines and their reasoning are in the balance chapter of `HISTORY.md`.
 
 ## Before you touch a subsystem
 
@@ -406,8 +409,9 @@ Every row is a place where a past release paid for a lesson. Read the named
 | Building animations, smoke, flags | v116, v114, v111 |
 | Music | v104 (all four passes) |
 | Sound effects, unit voices | Roadmap 3 (v92, v92.1), v98 |
-| How bots give orders | v99 |
-| What bots buy and build | v89, v90, v113 |
+| How bots give orders | v115, v99 |
+| How any unit walks (`findPath`, `moveAlong`, `separation`) | v115 |
+| What bots buy and build | v115, v89, v90, v113 |
 | Bots using unit abilities | v106 |
 | Prices, unit stats, faction modifiers | v113, the balance chapter, Roadmap 2 |
 | Hotkeys, build menu, research panel | v110, v105.1, v98, v90.1 |
@@ -433,6 +437,11 @@ than that is a regression.
   model, 2 what floats over it. Put a new ring in the first half and a new badge in
   the second. A headless or cloud browser gets the CLASSIC look unless the
   address ends in `#force3d`, so a Backyard screenshot without it proves nothing.
+- **The original drawing IS the design (owner, 2026-12-26).** The first draft of the
+  3D models was sent back as "too cartoonish and 'bubbly'" and too far from the
+  drawings. A model keeps its drawing's pose, props and colours (black guns, tracks
+  and rotors, light blue glass, red and orange rocket tips, the floating badges) at
+  about 1.3 times its size, with crisp edges and dry plastic. T100.G holds it.
 - **The 3D view reads `G` and must never write it** (`u.tvis` is the one cosmetic
   exception). A new unit, building or creature needs a model: T100.A fails until
   `tools/models/` has one (its README is the how-to) and `V3_U` / `V3_B` a row.

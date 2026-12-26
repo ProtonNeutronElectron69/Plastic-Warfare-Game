@@ -46,7 +46,7 @@ const V3_U={
  truck:{m:'truck',s:1.18,top:.6},medic:{m:'medic',s:1.18,top:.64},cmdtruck:{m:'cmdtruck',s:1.2,top:.72},jeep:{m:'jeep',s:1.08,top:.62,gun:.46},bike:{m:'bike',s:1.0,top:.62,gun:.26},apc:{m:'apc',s:1.05,top:.68,gun:.53},arty:{m:'arty',s:.86,top:.66,gun:.46},
  aatruck:{m:'aatruck_hull',tur:'aatruck_turret',tx:-.15,s:1.16,top:.68,gun:.48},tank:{m:'tank_hull',tur:'tank_turret',s:.79,top:.62,gun:.36,len:.62},bulltank:{m:'bulltank_hull',tur:'bulltank_turret',s:.91,top:.76,gun:.46,len:.92},
  heli:{m:'heli',s:.92,top:.62,rot:[[-.051,.55,0]]},apache:{m:'apache',s:.92,top:.62,rot:[[-.051,.55,0]]},choktaw:{m:'choktaw',s:.98,top:.66,rot:[[-.051,.55,0]]},firebomb:{m:'firebomb',s:.98,top:.66,rot:[[-.051,.55,0]]},
- chinook:{m:'chinook',s:1.55,top:1.1,rot:[[.4165,.62,0],[-.476,.773,0]],r3:1},balloon:{m:'balloon',s:1.14,top:2.05,still:1}
+ chinook:{m:'chinook',s:1.62,top:1.12,rot:[[.4165,.62,0],[-.476,.773,0]],r3:1},balloon:{m:'balloon',s:1.14,top:2.05,still:1}
 };
 /* building table: top = where the bar rides, ry = which way the door faces, h = height the build-up climbs to */
 const V3_B={
@@ -606,7 +606,7 @@ function v3Paint(c,it){
 /* the lit end of a flamethrower: a warm halo round the flame the model carries */
 function v3UnitLive(c,u,sx,sy){
  if(u.key!=='flamer')return;
- const f=v3Pos(u).f,X=.37*V3_MAN,x=sx+(Math.cos(f)-Math.sin(f))*X*HW,y=sy+(Math.cos(f)+Math.sin(f))*X*HH-.43*V3_MAN*V3_HPX,r=8+1.6*Math.sin(G.tick*.7+u.id)+Math.sin(G.tick*1.9);
+ const f=v3Pos(u).f,X=.37*V3_MAN,x=sx+(Math.cos(f)-Math.sin(f))*X*HW,y=sy+(Math.cos(f)+Math.sin(f))*X*HH-.43*V3_MAN*V3_HPX,r=4.6+.8*Math.sin(G.tick*.7+u.id)+.5*Math.sin(G.tick*1.9);
  c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,120,30,.6)');g.addColorStop(.5,'rgba(255,80,16,.25)');g.addColorStop(1,'rgba(255,60,10,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.restore();
 }
 /* the badge that floats over a building and says what it is for, the same sign the flat original wore */

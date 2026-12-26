@@ -90,7 +90,7 @@ playing against another person.
 This project has an unusually thorough safety net for a game of its size. The
 harness runs the real game code with the graphics stripped out, simulating
 thousands of turns of play across every map, mode and difficulty, and checks
-that the results come out identical every time. As of v116 it makes **7,154
+that the results come out identical every time. As of v116 it makes **7,222
 individual checks** across its five segments.
 
 That is what makes it safe to keep changing the game: if a change breaks
@@ -129,13 +129,29 @@ lights all of it, so everything casts a proper shadow and the plastic shines.
 Soldiers hop along the way a hand would move them and topple over when they are
 hit. Tanks press tracks into the grass, buildings rise out of the ground as they
 are built and burn when they are nearly gone, and at night the windows light up
-and the Guard Tower's searchlight sweeps the lawn. How a match plays has not
+and the Guard Tower's searchlight sweeps the lawn. Every model keeps the design of the
+original drawing, a little larger: black guns, tracks and rotors, light blue
+windows, red and orange rocket tips, the icons floating over the buildings and
+flags in the army's color. Wrecks leave a heap of plastic in the color of the army
+that lost it, small for a unit and big for a building. How a match plays has not
 changed at all. The other six maps keep their old look for now. If your computer
 cannot manage 3D the game simply shows the classic look, and you can switch
 between the two yourself with the button behind the 🔊 speaker. The download is
-bigger, 12.4 MB instead of 8.7, because all of those models live inside the one
-file. (Version 115, an overhaul of the computer players, is being worked on
-separately.)
+bigger, 13.4 MB instead of 8.7, because all of those models live inside the one
+file.
+
+**v115 — the computer players grew up.** The computer armies on Easy, Normal and
+Hard all play a much better game. They run as many dump trucks as the plastic
+nearby can feed, claim more outposts and claim them sooner, stop hoarding batteries
+they cannot spend, and gather their attack force before going in instead of arriving
+one at a time. In team games they no longer mistake an ally's army for an enemy's,
+and their soldiers deal with whatever is shooting at them before they knock down a
+shed. When the new computer players were put in the same matches as the old ones,
+they won 15 out of 16. Expect a harder fight at every level. Some of it helps your
+own army too: your soldiers and tanks now walk around fires instead of through them,
+units sent to a crowded spot settle down instead of shoving, units standing about
+step aside for ones passing through (unless you told them to hold), and an order to
+somewhere unreachable takes them as close as they can get.
 
 **v114 — the buildings put on a show.** Four visual upgrades, all asked for
 after playing v113. The Guard Tower's spotlight is three times as long and now

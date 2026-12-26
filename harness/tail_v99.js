@@ -142,7 +142,8 @@ const wave99=(p)=>p.units.filter(u=>u.aiWave===p.ai.waveId&&u.hp>0);
  aiTick(p);
  ok('T76.C fixture: a live wave with a written aim point', ai.waveId===1&&!!ai.waveDest);
  /* fresh production appears at home while the wave besieges */
- const fresh=squad99(p,4,-2,5);
+ ai.waveForm=null; // v115: ...besieges, so its gather is over (T101.E owns the gather); nobody is sent to a wave still forming up
+ const fresh=squad99(p,AI_REINF_N,-2,5); // v115: was four. Reinforcements leave in squads now, so the fixture builds a squad (T101.E pins that four wait)
  aiTick(p);
  ok('T76.C the idle men joined the wave: same waveId, marching at its aim point',
     fresh.every(u=>u.aiWave===ai.waveId&&u.state==='amove')&&
@@ -158,10 +159,11 @@ const wave99=(p)=>p.units.filter(u=>u.aiWave===p.ai.waveId&&u.hp>0);
  squad99(p2,6);
  aiTick(p2);
  ok('T76.C fixture: wave out with a 50% guard fraction', ai2.waveId===1);
- const fresh2=squad99(p2,4,-2,5);
+ ai2.waveForm=null;
+ const fresh2=squad99(p2,AI_REINF_N*2+4,-2,5); // v115: enough idles that a squad CAN leave past the guard, or the arm below proves nothing
  aiTick(p2);
  const stayed=fresh2.filter(u=>u.state==='idle').length;
- ok('T76.C ...and a guard share of the idles is actually held home',stayed>0&&stayed<fresh2.length+1);
+ ok('T76.C ...and a guard share of the idles is actually held home, and the rest go',stayed>0&&stayed<fresh2.length);
 }
 
 /* ---------- D: the defend picket ---------- */
@@ -280,6 +282,8 @@ const wave99=(p)=>p.units.filter(u=>u.aiWave===p.ai.waveId&&u.hp>0);
  aiTick(p);
  ok('T76.G fixture: a live wave with the clock set far out',
     ai.waveId===1&&ai.nextPush>ai.t+10);
+ /* v115: the claims here are about an ASSAULT, so its gather is over (T101.E owns the gather) */
+ ai.waveForm=null;
  /* the wave WINS: everyone still stands, nothing left to do */
  for(const u of wave99(p)){u.state='idle';u.path=null;u.target=null;}
  aiTick(p);
@@ -307,6 +311,8 @@ const wave99=(p)=>p.units.filter(u=>u.aiWave===p.ai.waveId&&u.hp>0);
  const p=bot99(),ai=armBot99(p);
  squad99(p,6);
  aiTick(p);
+ /* v115: the claims here are about an ASSAULT, so its gather is over (T101.E owns the gather) */
+ ai.waveForm=null;
  const wv=wave99(p);
  ok('T76.H fixture: a live wave aimed at an enemy structure',
     ai.waveId===1&&ai.waveRaze===1&&!!ai.waveDest&&wv.length>=6);
@@ -331,6 +337,7 @@ const wave99=(p)=>p.units.filter(u=>u.aiWave===p.ai.waveId&&u.hp>0);
  const p2=bot99(),ai2=armBot99(p2);
  squad99(p2,6);
  aiTick(p2);
+ ai2.waveForm=null;
  ai2.waveRaze=0;                                     // pretend this wave holds the hill
  for(const q of G.players){
   if(q===p2||!q.alive||allied(q,p2))continue;

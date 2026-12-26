@@ -23,6 +23,9 @@
    - E  rule 2: the view names no seeded stream, writes no sim field but tvis,
         and painting a frame's halves moves neither srand nor the hash.
    - F  the wiring in renderCore, and the player's own switch.
+   - G  the owner's verdict on the first draft (2026-12-26): "too cartoonish and
+        'bubbly'", too far from the original designs, black parts gone. Every
+        finding that a number or a name can hold is held here.
 
    The other half - the same match hashed with and without the 3D view drawing
    it, in a real browser, in all four modes - is in harness/README.md under v116.
@@ -162,4 +165,51 @@ section('T100.F renderCore asks once, and the player can say no');
  const t=G.tctx,seen=[];G.tctx={mark:1};try{decalEach(c=>seen.push(c))}finally{G.tctx=t}
  ok('T100.F a scorch mark still lands on the flat board, once, with no 3D view',seen.length===1&&seen[0].mark===1);
  for(const f of [paintScorch,paintBits,paintMelt])ok('T100.F '+f.name+' marks both boards',/decalEach\(/.test(f.toString()));
+}
+
+/* ---------- G: what the owner sent back, held ---------- */
+section('T100.G the models keep to the original designs');
+{
+ // size and materials of a model, read out of the committed file
+ const info={};
+ for(const f in GLB116){const j=GLB116[f];for(const i of j.scenes[j.scene||0].nodes){
+  const n=j.nodes[i],lo=[9,9,9],hi=[-9,-9,-9],mats=new Set(),sc=n.scale||[1,1,1],tr=n.translation||[0,0,0];if(n.mesh==null)continue;
+  for(const p of j.meshes[n.mesh].primitives){const a=j.accessors[p.attributes.POSITION],q=a.normalized?32767:1;mats.add(j.materials[p.material].name);for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],tr[k]+a.min[k]/q*sc[k]);hi[k]=Math.max(hi[k],tr[k]+a.max[k]/q*sc[k])}}
+  info[n.name]={w:hi[0]-lo[0],h:hi[1],d:hi[2]-lo[2],mats};
+ }}
+ // A. "Let's drop this to 1.3x". Length plus width of each original drawing, in
+ // tiles, measured off the gallery's pictures of v114; rotors left out.
+ const was={truck:1.035,medic:1.035,cmdtruck:1.11,aatruck:1.06,jeep:.918,bike:.566,tank:1.094,bulltank:1.5625,arty:1.064,apc:1.367,heli:1.16,apache:1.34,choktaw:1.55,firebomb:1.5,chinook:2.29};
+ const off=[];for(const k in was){const m=info[V3_U[k].m],r=(m.w+m.d)*V3_U[k].s/was[k];if(!(r>1.18&&r<1.44))off.push(k+' '+r.toFixed(2))}
+ ok('T100.G every vehicle and aircraft is about 1.3 times its drawing'+(off.length?' ['+off.join(', ')+']':''),off.length===0);
+ const man=(info.aim.h*V3_MAN*V3_HPX+3)/22.3;ok('T100.G so is a soldier ['+man.toFixed(2)+']',man>1.18&&man<1.42);
+ // B. "Replace all black/colored parts as original"
+ const inf=Object.keys(U).filter(k=>U[k].a==='inf'),has=(n,...m)=>m.every(q=>info[n].mats.has(q));
+ ok('T100.G every soldier carries black',inf.every(k=>has(V3_U[k].m,'blk'))&&has('run','blk'));
+ ok('T100.G tracks, tyres and rotors are black',['tank_hull','bulltank_hull','arty','apc','truck','medic','cmdtruck','aatruck_hull','jeep','bike','rotor','rotor3'].every(n=>has(n,'blk')));
+ ok('T100.G on the two tanks ONLY the tracks are',!has('tank_turret','blk')&&!has('bulltank_turret','blk'));
+ ok('T100.G windscreens are back',['truck','medic','cmdtruck','aatruck_hull','jeep','arty','heli','apache','choktaw','firebomb','chinook'].every(n=>has(n,'glass')));
+ ok('T100.G red noses: anti-air, Choktaw, bazooka',['aatruck_turret','choktaw','bazooka'].every(n=>has(n,'red')));
+ ok('T100.G orange noses: rocket artillery, Apache, firebombs',['arty','apache','firebomb'].every(n=>has(n,'tip')));
+ ok('T100.G the flamethrower is lit',has('flamer','glow')&&/v3UnitLive\(c,u/.test(drawUnit.toString()));
+ ok('T100.G the sniper stands',!V3_U.sniper.prone&&info.sniper.h>.95*info.aim.h);
+ ok('T100.G the balloon has a wicker basket and no gold band',has('balloon','woodw')&&!has('balloon','teaml'));
+ // D. flags in the army's own colour
+ ok('T100.G a flag flies the army\'s colour, not its accent',/name==='flag'\)\{[^}]*V3_TEAM\.neutral\)\[0\]/.test(v3Mat.toString()));
+ // the buildings, one finding each
+ ok('T100.G the lab and the garage lose their gold',!has('lab','teaml')&&!has('garage','teaml'));
+ ok('T100.G no windsock on the helipad; the forward pad keeps its own',!/helipad/.test(v3PlaceBld.toString())&&/k==='fwdpad'/.test(v3PlaceBld.toString()));
+ ok('T100.G generator, garage, foundry and tower gun have their black',['generator','garage','foundry','guardtower_gun'].every(n=>has(n,'blk')));
+ ok('T100.G the heavy barricade has no coloured cap',!has('hbarricade','teaml'));
+ ok('T100.G the outpost stays smaller than the HQ',info.outpost.w<info.hq.w*.75&&info.outpost.h<info.hq.h*.75);
+ ok('T100.G the badges float again',Object.keys(V3_ICON).sort().join()==='dump,garage,generator,lab,outpost,supply'&&/v3Icon\(c,b\)/.test(v3BldLive.toString()));
+ // the salvage heaps: "team colored, not defaulting to gray", and a unit's smaller than a building's
+ const arm=Object.keys(FAC).filter(f=>V3_TEAM[f]);
+ ok('T100.G a heap knows its army from the darkened colour kill() gives it',arm.length===4&&arm.every(f=>{const a=v3Scrap(shade(FAC[f].color,.8)),b=v3Scrap(shade(FAC[f].color,.78));return a[0]===f&&!a[1]&&b[0]===f&&b[1]===true}));
+ newGame({map:'backyard',mode:'dm',diff:'normal',fac:'green',opp:1,seed:5});
+ const n0=G.map.nodes.length,u=makeUnit('tank',G.players[1],30,30),b=makeBuilding('barracks',G.players[1],40,40,true);kill(u);kill(b);
+ const w=G.map.nodes.slice(n0).filter(q=>q.wreck).map(q=>[...v3Scrap(q.col),v3ScrapSize(q.max,v3Scrap(q.col)[1])]);
+ ok('T100.G a tank and a barracks really killed leave two such heaps ['+w.map(q=>q[0]+' '+q[2].toFixed(2)).join(', ')+']',w.length===2&&w.every(q=>q[0]===G.players[1].fac)&&w[0][1]===false&&w[1][1]===true&&w[0][2]<w[1][2]);
+ ok('T100.G the biggest unit heap is smaller than the smallest building heap',v3ScrapSize(1e5,false)<v3ScrapSize(1,true));
+ ok('T100.G the heap is all team plastic',[...info.scrap.mats].every(m=>m==='team'||m==='teamd'));
 }
