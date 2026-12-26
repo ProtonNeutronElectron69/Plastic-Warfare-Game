@@ -102,6 +102,10 @@ function unstick(e,r,step){
 function findPath(sx,sy,tx,ty,avoidField,rad){
  const N=PF.N;sx=clamp(Math.floor(sx),0,N-1);sy=clamp(Math.floor(sy),0,N-1);tx=clamp(Math.floor(tx),0,N-1);ty=clamp(Math.floor(ty),0,N-1);
  const rd=rad===undefined?0.34:rad;
+ /* v115: EVERY ground unit walks round a burn hazard now. Through v114 only the dump
+    truck did, so squads marched through the fire at half speed; measured over six
+    bot matches, 7,900 unit-seconds were spent standing in it, at HAZ_DPS each. */
+ const fireC=avoidField?25:PF_FIRE;
  if(PF.dirty||G.tick-PF.clrT>=CLR_TTL)buildClr();
  const clr=PF.clr;
  if(!passable(tx,ty)){
@@ -122,10 +126,11 @@ function findPath(sx,sy,tx,ty,avoidField,rad){
  const pop=()=>{const top=oi[0];const lf=open.pop(),li=oi.pop();if(open.length){open[0]=lf;oi[0]=li;let i=0;for(;;){let l=2*i+1,r=l+1,s=i;if(l<open.length&&open[l]<open[s])s=l;if(r<open.length&&open[r]<open[s])s=r;if(s===i)break;[open[s],open[i]]=[open[i],open[s]];[oi[s],oi[i]]=[oi[i],oi[s]];i=s}}return top};
  const si=sy*N+sx;vis[si]=gen;g[si]=0;came[si]=-1;push(si,h(sx,sy));
  const DIRS=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
- let found=-1,pops=0;
+ let found=-1,pops=0,near=si,nearH=h(sx,sy); // v115: the reached tile closest to the goal, for a goal that cannot be reached
  while(open.length&&pops++<4000){
   const cur=pop();const cx=cur%N,cy=(cur/N)|0;
   if(cx===tx&&cy===ty){found=cur;break}
+  const ch=h(cx,cy);if(ch<nearH){nearH=ch;near=cur}
   for(const[dx,dy,cst]of DIRS){
    const nx=cx+dx,ny=cy+dy;if(!passable(nx,ny))continue;
    if(dx&&dy&&(!passable(cx+dx,cy)||!passable(cx,cy+dy)))continue;
@@ -137,18 +142,21 @@ function findPath(sx,sy,tx,ty,avoidField,rad){
    // wall it is about to snag on. SOFT ON PURPOSE - a one-tile gap stays passable at
    // +1.5, it just loses to any two-tile alternative under about a 1.5-tile detour.
    let ng=base;
-   if(avoidField&&G.map.fld[ni]===2)ng+=25;
+   if(G.map.fld[ni]===2)ng+=fireC;
    ng+=CLR_PEN[clr[ni]];
    if(vis[ni]!==gen||ng<g[ni]){vis[ni]=gen;g[ni]=ng;came[ni]=cur;push(ni,ng+h(nx,ny))}
   }
  }
- if(found<0)return [{x:tx+.5,y:ty+.5}];
+ /* v115: no way there. This used to answer with the goal itself, i.e. a straight line
+    through whatever was in the way, and the unit ground against the wall until
+    something else moved it. It walks to the nearest tile it can reach instead. */
+ if(found<0)found=near;
  const raw=[];let cur=found;while(cur>=0){raw.push({x:(cur%N)+.5,y:((cur/N)|0)+.5});cur=came[cur]}
  raw.reverse();
- // smooth (string-pull). when avoiding fields, the smoother won't shortcut across sand.
+ // smooth (string-pull). the smoother won't shortcut across a burn hazard (v115: for anyone).
  // v68: and it string-pulls at the MOVER'S radius, not at a hardcoded 0.34.
  const out=[raw[0]];let a=0;
- for(let i=2;i<raw.length;i++){if(!losClear(raw[a],raw[i],avoidField,rd)){out.push(raw[i-1]);a=i-1}}
+ for(let i=2;i<raw.length;i++){if(!losClear(raw[a],raw[i],true,rd)){out.push(raw[i-1]);a=i-1}}
  out.push(raw[raw.length-1]);out.shift();
  return out.length?out:[{x:tx+.5,y:ty+.5}];
 }

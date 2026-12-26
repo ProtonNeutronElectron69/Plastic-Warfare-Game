@@ -1,4 +1,4 @@
-# Plastic Warfare headless test harness (updated at v114)
+# Plastic Warfare headless test harness (updated at v115)
 
 This is the development record: every release, what it was told to build, what it
 actually cost, and the traps learned. If you are new to the project, read
@@ -7,12 +7,12 @@ actually cost, and the traps learned. If you are new to the project, read
 
 **How to read this file, because it is not in release order and it is long.**
 It grew by prepending onto the MIDDLE: about a sixth of the way down (search for
-`## v114`) the per-release chapters begin and run newest-first back to v88, under
+`## v115`) the per-release chapters begin and run newest-first back to v88, under
 ~1,100 lines of finished roadmap history plus `## Assembly` and `## Running`. The
 roadmap chapters are HISTORY, not work in flight — the last of the three landed
 at v97 and nothing is outstanding. Practical route:
 
-- **What shipped recently:** the `## v114`, `## v113` and `## v112` sections, and on
+- **What shipped recently:** the `## v115`, `## v114` and `## v113` sections, and on
   down (v107 has three owner passes of its own; `## v104` covers v104 through
   v104.4 in one chapter). Each one is the finding, the change, and what it
   measured.
@@ -962,9 +962,9 @@ because v91 made that file GENERATED and moved every edit into `source/`.
 
 **The rule it states did NOT go away and still governs**: a one-shot is spent
 the moment it runs, and only the CURRENT release's one-shots ship. In `harness/`
-that is honoured exactly - one pair (`recut_v113.js` / `repin_v113.py` as of v114), carried
+that is honoured exactly - one pair (`recut_v115.js` / `repin_v115.py` as of v115), carried
 forward by the release that MOVES the trails rather than by every release, which
-is why the pair is a version behind the game (see `../CLAUDE.md`).
+is why the pair can be versions behind the game (see `../CLAUDE.md`).
 
 **Two leftovers sat outside that discipline until the owner cleared them.**
 `tools/splice_v79.py` and `tools/splice_v82.py` were spent at v79 and v82 and
@@ -1205,6 +1205,136 @@ error a reader would see as anything but an odd blank report. `sim_report.js` no
 compiles the page's script block with `new Function` before writing (compiles, does
 not run) and refuses to emit a page that cannot execute. Verified by injecting that
 exact bug: exit 2, and the message names the block.
+
+## v115 — the bots get an economy, and everybody learns to walk
+
+The owner asked for a hard look at the AI ("build order, resource management,
+army movements, attack patterns, etc."), chose all three difficulty levels when
+shown the findings, and then asked for unit navigation and combat logic beside
+it. `tail_v115.js` (T101, 46 checks; the suite is **7,143**), plus two
+instruments, `duel_v115.sh` and `probe_v115.sh`. **Every trail moved and all
+five tables were recut** (`recut_v115` / `repin_v115`, carried forward from
+v113's pair); all 42 layout pins held.
+
+### The instrument came first: old brain and new brain in the same match
+
+An all-CPU batch in which every bot changes at once cannot show that bots got
+STRONGER: the wins are dealt among the same seats either way. `duel_v115.sh`
+lifts the older `02-tunables.js` and `17-ai.js` out of git, wraps them in a
+function, and gives half the seats that brain. 50% is the null, and both seatings
+of a seed are ONE comparison. It wraps the brain only, so anything outside those
+two files (walking, the attack state) is shared by both sides.
+
+### What was wrong (16 recorded matches on v114)
+
+- Bots stopped at nine trucks and two or three outposts, sat at about 120 plastic
+  from minute three on, and held thousands of battery they could not spend.
+- Opening attacks were about nine men arriving in a string: about 490 plastic lost
+  for about 210 killed.
+- `powAt` asked `q!==pl`, so in team games an ally's army read as an enemy's.
+
+### What ships, and what each piece measured alone against v114
+
+| change | new brain won | where |
+|---|---|---|
+| trucks follow the plastic in reach (`aiTruckWant`), never rebuilt under fire (`aiDropHot`) | 34 of 40 | `AI_TRUCK_*` |
+| two more outposts, sooner | 34 of 40 | `AI_OUTPOSTS`, `AI_OUT_NEXT` |
+| a truck re-picks its pile when the bank is lopsided | 45 of 80 | drop-off, `updateUnit` |
+| a long assault gathers, then goes in | 69 of 120 | `ai.waveForm`, `AI_FORM_*` |
+| an ally is not an enemy | 10 of 20 (team games) | `powAt` |
+| a soldier shooting something harmless turns on what can shoot him | 22 of 32 | attack state |
+
+The last three are inside the noise or barely out of it. The ally fix ships
+because it is a bug; the gather and the switch ship as small edges that also look
+right. Do not quote them as proven.
+
+**The greediest truck fleet won more duels and does not ship**: with every bot
+running it, the map is stripped. The shipped version is scaled to what is left
+(`AI_TRUCK_PILE` plastic per truck).
+
+### The finished release against v114
+
+| shape | new brain won | kills per loss, new / old |
+|---|---|---|
+| four armies, Normal | 15 of 16 | 1.28 / 0.59 |
+| one on one, same army | 23 of 24 | 1.57 / 0.60 |
+| four armies, Easy | 7 of 8 | 1.26 / 0.67 |
+| four armies, Hard | 8 of 8 | 1.31 / 0.57 |
+| King of the Hill | 8 of 8 | 1.25 / 0.67 |
+| Capture the Flag | 7 of 8, one undecided | 1.29 / 0.62 |
+| two against two | 8 of 8 | 1.89 / 0.52 |
+
+Wave Survival, three allied bots on four seeds: on the Backyard v114's bots fell at
+wave 12 every time and v115's reached wave 15 every time; on the Desk they reached
+15, 14, 12 and 13 before and 15, 13, 12 and 15 after, which is no difference.
+
+### Walking (this half reaches the player's own units)
+
+`probe_v115.sh`, one match on each of six maps, v114's walking against v115's:
+
+| | before | after |
+|---|---|---|
+| fighters under orders making no headway | 15.2% | 3.2% |
+| unit-seconds standing in fire | 7,907 | 1,067 |
+| shots at a building or unarmed unit with an armed enemy in range | 7.3% | 3.3% |
+| attack time with no shot for five seconds | 13.1% | 10.7% |
+| trucks making no headway | 8.3% | 8.6% (no change) |
+
+- **Everybody walks round a fire.** Only trucks did. `PF_FIRE` prices a burning
+  tile at eight, so a man ordered INTO a fire still goes, and the path smoother may
+  not shortcut across one.
+- **A goal nobody can reach** is walked to the nearest tile that can be reached. It
+  used to be a straight line into the wall.
+- **A taken spot is arrival** (`ARRIVE_CROWD`), after two readings without progress.
+- **A parked man makes way** for a marching friend, unless he was told to hold.
+
+As STRENGTH the walking set is neutral (16 of 32). It ships because the units look
+and behave better, not because it wins.
+
+### Tested and not built, so nobody builds them twice
+
+| idea | new brain won |
+|---|---|
+| hold a wave for better odds | 38 of 80 |
+| a bigger home picket | 40 of 80 |
+| raid drop-offs | 20 of 40 |
+| rank targets by matchup | 15 of 32 |
+| matchup and low health | 9 of 18 |
+| give up long chases | 15 of 32 |
+| back off while reloading | 16 of 32 |
+| idle men join a fight nearby | 14 of 32 |
+
+### Army balance under the new brain
+
+`probe_v113.sh`, design A (every seat 'balanced'), 16 matches on each of two seed
+sets, every bot on the v115 brain:
+
+| army | wins | was at v113 | trade rate, per batch |
+|---|---|---|---|
+| Tan | 15/32 (47%) | 14/32 | 1.41 / 1.40 |
+| Gray | 8/32 (25%) | 5/32 | 1.11 / 1.10 |
+| Green | 7/32 (22%) | 11/32 | 0.95 / 1.02 |
+| Blue | 2/32 (6%) | 2/32 | 0.58 / 0.57 |
+
+The order at the top and the bottom has not moved; the shifts in the middle are
+inside what 32 matches can resolve. The new brain neither fixes nor worsens Blue.
+
+### Traps this release paid for
+
+- **A RELEASE CAN WIN 15 OF 16 WITH ONE OF ITS PARTS DEAD.** The first real build
+  struck the gathering point on the tick it was set: the release block sits after
+  the launch block and read `wu99` and `waveLive`, both computed BEFORE that wave
+  existed. Waves marched to a point short of the base and stood there. Every duel
+  still came back a landslide, because the economy carried it; T101.E, a check on
+  the mechanism, caught it. The guard is `ai.waveT<ai.t`, and every number in the
+  tables above headed "finished release" was cut again after it.
+- **A fixture that does not advance `G.tick` takes a progress reading every update**
+  (`G.tick%10===u.id%10` never changes), which made a healthy short order look cut
+  short.
+- **`G.winner` does not exist.** Capture the Flag and King of the Hill end on points
+  with everyone standing, so a tool must read `score` and `kothScore`.
+- **Bot against bot is all of this.** Nobody has measured how the new brain feels to a
+  person, and it is a good deal harder than the old one at every level.
 
 ## v114 — four graphical upgrades to the building animations (not part of a roadmap)
 
@@ -6741,10 +6871,18 @@ check count still read 5,973. That is the failure mode this section exists to
 prevent, so: **a release that adds a tail adds a paragraph HERE as well as its
 own chapter above.**
 
-**The suite stands at 7,097 checks** (7,044 at v113, 7,010 at v112, 6,964 at v111, 6,923 at v110, 6,895 at v109, 6,862 at v108, 6,830 at
+**The suite stands at 7,143 checks** (7,097 at v114, 7,044 at v113, 7,010 at v112, 6,964 at v111, 6,923 at v110, 6,895 at v109, 6,862 at v108, 6,830 at
 v107.3, 6,810 at v107.2, 6,787 at v107.1, 6,716 at v107, 6,083 at v106, 6,039 at
 v105.1, 6,009 at v105, 5,973 at v104.4, 5,766 at v103, 5,694 at v102, 5,638 at
 v101, 5,587 at v100).
+
+v115 adds `tail_v115.js` (T101, 46 checks), riding segment 3, and two instruments
+beside it: `duel_v115.sh` (this brain against an older one in the same match) and
+`probe_v115.sh` (how units walk and what they shoot at). A is the truck fleet, B the
+outposts, C the drop-off re-pick (bots only), D the ally in `powAt`, E the gather and
+its save, F fires and sealed goals, G arrival and making way, H the armed target
+(bots only). T100 is left to v116, which was cut first. **Every trail moved and all
+five tables were recut**; `recut_v115` / `repin_v115` are the pair in the tree now.
 
 v114 adds `tail_v114.js` (T99, 53 checks), riding segment 3. A is the Wind
 Turbine (the two ratios, the re-rendered texture measured out of its WebP
@@ -6763,8 +6901,7 @@ the expansion clock, B the Runner as support (driven, two per ten fighters), C
 the quota as one constant for every army, D `noSpeedTax`, E the rows that
 ship (Green .95, Blue .9), F the instruments. One older arm was restated on
 a coincidence it had stood on since v90 (`T42.D`, below in the chapter). **Every trail moved and
-all five tables were recut** — `recut_v113` / `repin_v113` are the pair in the
-tree now.
+all five tables were recut** — `recut_v113` / `repin_v113` were the pair, until v115.
 
 v112 adds `tail_v112.js` (T97, 46 checks), riding segment 3, and `harness/net_rig.js`
 beside it — two real Chromium windows through the real codes, a measurement

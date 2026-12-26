@@ -326,6 +326,8 @@ function secValid(u,e){
  if(e.kind==='unit'&&e.garrisoned)return false;
  return secOwns(u,e);
 }
+/* v115: can this thing shoot back? A fighter, a tower, or a bunker with men in it. */
+function armedTgt(e){return e.kind==='unit'?e.t.dm>0:!!(e.t&&(e.t.tower||(e.garrison&&e.garrison.length)));}
 /* v52: may the MAIN weapon take this target? Air-only units answer to aaOk; a unit
    with a secondary hands that secondary's classes over completely. The Bull's cannon
    therefore ignores infantry and wildlife outright and spends every shell on armor,
@@ -1049,6 +1051,12 @@ function moveAlong(u,dt){
  }
  if(G.tick%10===u.id%10){
   const moved=dhyp(u.x-u.lastProg.x,u.y-u.lastProg.y);
+  /* v115: THE SPOT IS TAKEN. A man on his last waypoint, close to it and going nowhere
+     for two readings running, has arrived: somebody else is standing on his tile.
+     They used to shove at each other until one gave up. Two readings, so a short
+     order is never cut off on the tick it starts. Not a truck (it docks) and not a
+     flag carrier (he has to touch the stand). */
+  if(moved<.25&&u.stuck>.3&&u.path&&u.wp===u.path.length-1&&d<ARRIVE_CROWD&&u.key!=='truck'&&!u.flag)return true;
   if(moved<.15&&u.path)u.stuck+=.34;else{u.stuck=Math.max(0,u.stuck-.2);u.wedge=0;}
   u.lastProg={x:u.x,y:u.y};
   if(u.stuck>.7&&u.dest){
@@ -1472,6 +1480,17 @@ function updateUnit(u,dt){
    // the cannon has given away. Comment sits on its OWN line: a trailing // here
    // eats the savedDest tail, which is the v50 trap and it bit again at v52.
    if(!tgt||tgt.hp<=0||!mainOk(u,tgt)){u.target=null;if(u.savedDest){orderMove(u,u.savedDest.x,u.savedDest.y,true);u.dest=u.savedDest}else u.state='idle';break}
+   /* v115: A BOT'S SOLDIER DEALS WITH WHAT CAN SHOOT HIM FIRST. The attack state holds a
+      target until it dies, so a squad that had opened up on a depot went on shooting
+      the depot while riflemen walked into range. Every half second he looks again,
+      and only if what he holds is harmless or has gone out of reach: an armed enemy
+      nearest to him inside his own range takes its place. Bots only, because a
+      player's target may be one the player chose. Alone in 32 mirrored duels it won
+      22; ranking targets by matchup or by low health, tested beside it, won nothing. */
+   if(u.p.ai&&G.tick%15===u.id%15&&tgt.p&&tgt.p.i>=0&&(!armedTgt(tgt)||dhyp(tgt.x-u.x,tgt.y-u.y)>rgOf(u,tgt)+1)){
+    const e=nearestEnemy(u,rgOf(u)+.5);
+    if(e&&e!==tgt&&armedTgt(e)){u.target=e;u.path=null;break}
+   }
    const d=dhyp(tgt.x-u.x,tgt.y-u.y)-(tgt.kind==='bld'?tgt.sz*.45:0);
    const minR=t.mrg||0;
    const rg=u.key==='para'?paraMun(tgt).rg:rgOf(u,tgt); // v30: paratrooper range follows the selected munition. v79: everything else follows the uplink. v88: ...and a spotted target adds Forward Observer's tiles on top
@@ -1527,6 +1546,14 @@ function updateUnit(u,dt){
     // resume harvesting if we still have (or can find) a node, unless ordered to park
     if(u.parkAtHQ){u.parkAtHQ=false;u.state='idle';u.path=null;break}
     if(!u.node||u.node.amt<=0)u.node=findNode(u);
+    /* v115: a BOT's truck re-thinks its pile at the drop-off when the bank is badly
+       lopsided. findNode's servo was only ever asked when a pile ran dry, so a truck
+       once sent to a battery kept at it for minutes while thousands of power sat
+       unspent. A human's truck stays on the pile it was given. */
+    else if(u.p.ai){
+     const sk=resSkew(u.p);
+     if((sk<0?-sk:sk)>=RES_HARD&&u.node.t!==(sk>0?'battery':'plastic')){const was=u.node;u.node=null;u.node=findNode(u)||was;}
+    }
     if(u.node){u.state='togo';truckToNode(u,u.node)}else u.state='idle';
    } else {if(!u.path||u.wp>=u.path.length){u.path=findPath(u.x,u.y,hq.x,hq.y,true,unitRad(u));u.wp=0}moveAlong(u,dt);}
    break}
@@ -1730,16 +1757,22 @@ function separation(){
     which is bit-for-bit the v67 arithmetic; when one side is pinned the mobile side
     takes the whole gap instead; when both are pinned nothing moves. */
  const pinned=e=>e.state==='harvest'||e.entrenched;
+ /* v115: A PARKED MAN MAKES WAY. When one of a friendly pair is marching and the other
+    is only standing there, the one standing takes the whole push, so a column walks
+    through its own camp instead of grinding against it. Never a held unit: hold
+    position means hold. */
+ const marching=e=>!!e.path&&e.state!=='idle',parked=e=>e.state==='idle'&&!e.hold;
  for(const u of G.units){
   if(u.t.fly||u.garrisoned)continue;
-  const pu=pinned(u)?1:0;
+  const pu0=pinned(u)?1:0;
   const cx=Math.floor(u.x),cy=Math.floor(u.y);
   for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
    const lst=cell[key(cx+ox,cy+oy)];if(!lst)continue;
    for(const v of lst){if(v===u||v.id<u.id)continue;
-    const pv=pinned(v)?1:0;
+    let pu=pu0,pv=pinned(v)?1:0;
     if(pu&&pv)continue;
     const dx=u.x-v.x,dy=u.y-v.y,d=dhyp(dx,dy),min=.55;
+    if(d<min&&!pu&&!pv&&allied(u.p,v.p)){if(marching(u)&&parked(v))pu=1;else if(marching(v)&&parked(u))pv=1;}
     if(d<min&&d>.001){const push=(min-d)/((pu?0:1)+(pv?0:1)),px=dx/d*push,py=dy/d*push;
      if(!pu&&passableR(u.x+px,u.y+py,unitRad(u))){u.x+=px;u.y+=py}
      if(!pv&&passableR(v.x-px,v.y-py,unitRad(v))){v.x-=px;v.y-=py}}

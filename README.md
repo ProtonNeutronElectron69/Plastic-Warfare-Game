@@ -89,7 +89,7 @@ playing against another person.
 This project has an unusually thorough safety net for a game of its size. The
 harness runs the real game code with the graphics stripped out, simulating
 thousands of turns of play across every map, mode and difficulty, and checks
-that the results come out identical every time. As of v114 it makes **7,097
+that the results come out identical every time. As of v115 it makes **7,143
 individual checks** across its five segments.
 
 That is what makes it safe to keep changing the game: if a change breaks
@@ -119,7 +119,20 @@ and there is no way to edit the wrong copy by accident.
 
 ## Version history
 
-The game is at **version 114**.
+The game is at **version 115**.
+
+**v115 — the computer players grew up.** The computer armies on Easy, Normal and
+Hard all play a much better game. They run as many dump trucks as the plastic
+nearby can feed, claim more outposts and claim them sooner, stop hoarding batteries
+they cannot spend, and gather their attack force before going in instead of arriving
+one at a time. In team games they no longer mistake an ally's army for an enemy's,
+and their soldiers deal with whatever is shooting at them before they knock down a
+shed. When the new computer players were put in the same matches as the old ones,
+they won 15 out of 16. Expect a harder fight at every level. Some of it helps your
+own army too: your soldiers and tanks now walk around fires instead of through them,
+units sent to a crowded spot settle down instead of shoving, units standing about
+step aside for ones passing through (unless you told them to hold), and an order to
+somewhere unreachable takes them as close as they can get.
 
 **v114 — the buildings put on a show.** Four visual upgrades, all asked for
 after playing v113. The Guard Tower's spotlight is three times as long and now

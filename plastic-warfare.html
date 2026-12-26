@@ -730,8 +730,8 @@ canvas{display:block}
    a human to read. Neither is sim state: nothing here is hashed, serialized or
    sent over the wire, and a peer on a different build is caught by the protocol
    check that already exists rather than by this. Bump BOTH every release. */
-const GAME_VER='v114';
-const GAME_DATE='2026-09-12';
+const GAME_VER='v115';
+const GAME_DATE='2026-12-26';
 /* the same version as a NUMBER, for the save-snapshot tag. That tag was a
    hand-typed `v:86` in saveState twelve releases after v86 - a second copy of
    the version that nothing tied back to the first, which is the trap this whole
@@ -893,6 +893,8 @@ const PF_UNSTICK_R=3;               // v68: tiles of spiral scan when depenetrat
 const PF_SPAWN_R=4;                 // v68: same scan, wider, for a creature drawn onto blocked ground
 const CLR_CAP=9;                    // v68: clearance grid saturates here (fits Uint8, 9 is past any corridor that matters)
 const CLR_PEN=[0,1.5,0.5,0,0,0,0,0,0,0]; // v68: extra A* step cost by clearance. Indices 1 and 2 are the wall-huggers
+const PF_FIRE=8;                    // v115: extra A* step cost of a burning tile for everything that is not a truck (a truck still pays 25). SOFT: a unit ordered into the fire, or with no other way, still goes
+const ARRIVE_CROWD=1.1;             // v115: this close to a spot somebody else is standing on counts as arrived
 const CLR_TTL=120;                  // v68: backstop rebuild cadence in ticks, in case a pass write ever escapes pfDirty()
 const NODE_DOCK_N=8;                // v68: dock slots on a resource node's ring
 const NODE_DOCK_R=1.6;              // v68: ring radius. 70.5% of slots stand-able across all maps, no node with zero
@@ -1334,6 +1336,29 @@ const PAINT_AI_N=3;      // Paint: enemy ground units inside the box before a bo
    map - the map-wide recall was half of the jitter the release fixes. */
 const AI_DEF_R=24;       // defend recall: tiles from the intruder inside which a unit responds
 const AI_DEF_N=5;        // ...and how many respond per intruder, closest first - the picket, not the army
+/* v115 THE BOT ECONOMY. Measured in duels that seat new brains against v114 ones
+   in the SAME match (harness/duel_v115.sh): a bot's army was never held back by
+   its tactics, it was held back by nine trucks and two or three outposts. The
+   truck target follows the plastic in REACH of the bot's own drop-offs, not the
+   drop-off count alone: the greedier version won more duels, but with every bot
+   on it the map was stripped by minute seven and armies dwindled to one or two
+   men. None of these is stored, hashed or serialized. */
+const AI_TRUCK_BASE=4;   // trucks a bot wants before counting drop-offs
+const AI_TRUCK_PER=4;    // ...and per finished drop-off (HQ and outposts)
+const AI_TRUCK_MAX=22;   // ...and never more than this
+const AI_TRUCK_MIN=3;    // what it keeps when the plastic in reach has run dry
+const AI_TRUCK_PILE=500; // plastic in reach that justifies one more truck above that
+const AI_TRUCK_R=14;     // tiles from a drop-off that count as in reach
+const AI_TRUCK_HOT=9;    // no truck is trained at a drop-off with an armed foe this close
+const AI_OUTPOSTS=[4,5]; // outposts a bot wants: [small map, map of 64 tiles or more]. Was 2 and 3
+const AI_OUT_NEXT=[60,50]; // [base,jitter] AI-ticks from one outpost to the next. Was 130 and 130
+/* ...and the gather. A wave used to set off from wherever its men stood and arrive
+   strung out, under half of it near the leader at first contact. */
+const AI_FORM_MIN=22;    // only a march longer than this gathers on the way
+const AI_FORM_R=16;      // tiles short of the objective the wave gathers at
+const AI_FORM_NEAR=7;    // a man this close to the gathering point has arrived
+const AI_FORM_SHARE=0.75;// the wave goes in once this share of it has
+const AI_REINF_N=5;      // reinforcements leave for a live wave in squads of this many, never singly
 /* ---------------- DAY / NIGHT CYCLE ----------------
    v101: the battlefield clock. A full cycle takes DAY_CYCLE_T sim-seconds and every
    match starts at a random point in it (G.dayOff, drawn from srand() in newGame,
@@ -7833,6 +7858,10 @@ function unstick(e,r,step){
 function findPath(sx,sy,tx,ty,avoidField,rad){
  const N=PF.N;sx=clamp(Math.floor(sx),0,N-1);sy=clamp(Math.floor(sy),0,N-1);tx=clamp(Math.floor(tx),0,N-1);ty=clamp(Math.floor(ty),0,N-1);
  const rd=rad===undefined?0.34:rad;
+ /* v115: EVERY ground unit walks round a burn hazard now. Through v114 only the dump
+    truck did, so squads marched through the fire at half speed; measured over six
+    bot matches, 7,900 unit-seconds were spent standing in it, at HAZ_DPS each. */
+ const fireC=avoidField?25:PF_FIRE;
  if(PF.dirty||G.tick-PF.clrT>=CLR_TTL)buildClr();
  const clr=PF.clr;
  if(!passable(tx,ty)){
@@ -7853,10 +7882,11 @@ function findPath(sx,sy,tx,ty,avoidField,rad){
  const pop=()=>{const top=oi[0];const lf=open.pop(),li=oi.pop();if(open.length){open[0]=lf;oi[0]=li;let i=0;for(;;){let l=2*i+1,r=l+1,s=i;if(l<open.length&&open[l]<open[s])s=l;if(r<open.length&&open[r]<open[s])s=r;if(s===i)break;[open[s],open[i]]=[open[i],open[s]];[oi[s],oi[i]]=[oi[i],oi[s]];i=s}}return top};
  const si=sy*N+sx;vis[si]=gen;g[si]=0;came[si]=-1;push(si,h(sx,sy));
  const DIRS=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
- let found=-1,pops=0;
+ let found=-1,pops=0,near=si,nearH=h(sx,sy); // v115: the reached tile closest to the goal, for a goal that cannot be reached
  while(open.length&&pops++<4000){
   const cur=pop();const cx=cur%N,cy=(cur/N)|0;
   if(cx===tx&&cy===ty){found=cur;break}
+  const ch=h(cx,cy);if(ch<nearH){nearH=ch;near=cur}
   for(const[dx,dy,cst]of DIRS){
    const nx=cx+dx,ny=cy+dy;if(!passable(nx,ny))continue;
    if(dx&&dy&&(!passable(cx+dx,cy)||!passable(cx,cy+dy)))continue;
@@ -7868,18 +7898,21 @@ function findPath(sx,sy,tx,ty,avoidField,rad){
    // wall it is about to snag on. SOFT ON PURPOSE - a one-tile gap stays passable at
    // +1.5, it just loses to any two-tile alternative under about a 1.5-tile detour.
    let ng=base;
-   if(avoidField&&G.map.fld[ni]===2)ng+=25;
+   if(G.map.fld[ni]===2)ng+=fireC;
    ng+=CLR_PEN[clr[ni]];
    if(vis[ni]!==gen||ng<g[ni]){vis[ni]=gen;g[ni]=ng;came[ni]=cur;push(ni,ng+h(nx,ny))}
   }
  }
- if(found<0)return [{x:tx+.5,y:ty+.5}];
+ /* v115: no way there. This used to answer with the goal itself, i.e. a straight line
+    through whatever was in the way, and the unit ground against the wall until
+    something else moved it. It walks to the nearest tile it can reach instead. */
+ if(found<0)found=near;
  const raw=[];let cur=found;while(cur>=0){raw.push({x:(cur%N)+.5,y:((cur/N)|0)+.5});cur=came[cur]}
  raw.reverse();
- // smooth (string-pull). when avoiding fields, the smoother won't shortcut across sand.
+ // smooth (string-pull). the smoother won't shortcut across a burn hazard (v115: for anyone).
  // v68: and it string-pulls at the MOVER'S radius, not at a hardcoded 0.34.
  const out=[raw[0]];let a=0;
- for(let i=2;i<raw.length;i++){if(!losClear(raw[a],raw[i],avoidField,rd)){out.push(raw[i-1]);a=i-1}}
+ for(let i=2;i<raw.length;i++){if(!losClear(raw[a],raw[i],true,rd)){out.push(raw[i-1]);a=i-1}}
  out.push(raw[raw.length-1]);out.shift();
  return out.length?out:[{x:tx+.5,y:ty+.5}];
 }
@@ -11364,6 +11397,8 @@ function secValid(u,e){
  if(e.kind==='unit'&&e.garrisoned)return false;
  return secOwns(u,e);
 }
+/* v115: can this thing shoot back? A fighter, a tower, or a bunker with men in it. */
+function armedTgt(e){return e.kind==='unit'?e.t.dm>0:!!(e.t&&(e.t.tower||(e.garrison&&e.garrison.length)));}
 /* v52: may the MAIN weapon take this target? Air-only units answer to aaOk; a unit
    with a secondary hands that secondary's classes over completely. The Bull's cannon
    therefore ignores infantry and wildlife outright and spends every shell on armor,
@@ -12087,6 +12122,12 @@ function moveAlong(u,dt){
  }
  if(G.tick%10===u.id%10){
   const moved=dhyp(u.x-u.lastProg.x,u.y-u.lastProg.y);
+  /* v115: THE SPOT IS TAKEN. A man on his last waypoint, close to it and going nowhere
+     for two readings running, has arrived: somebody else is standing on his tile.
+     They used to shove at each other until one gave up. Two readings, so a short
+     order is never cut off on the tick it starts. Not a truck (it docks) and not a
+     flag carrier (he has to touch the stand). */
+  if(moved<.25&&u.stuck>.3&&u.path&&u.wp===u.path.length-1&&d<ARRIVE_CROWD&&u.key!=='truck'&&!u.flag)return true;
   if(moved<.15&&u.path)u.stuck+=.34;else{u.stuck=Math.max(0,u.stuck-.2);u.wedge=0;}
   u.lastProg={x:u.x,y:u.y};
   if(u.stuck>.7&&u.dest){
@@ -12510,6 +12551,17 @@ function updateUnit(u,dt){
    // the cannon has given away. Comment sits on its OWN line: a trailing // here
    // eats the savedDest tail, which is the v50 trap and it bit again at v52.
    if(!tgt||tgt.hp<=0||!mainOk(u,tgt)){u.target=null;if(u.savedDest){orderMove(u,u.savedDest.x,u.savedDest.y,true);u.dest=u.savedDest}else u.state='idle';break}
+   /* v115: A BOT'S SOLDIER DEALS WITH WHAT CAN SHOOT HIM FIRST. The attack state holds a
+      target until it dies, so a squad that had opened up on a depot went on shooting
+      the depot while riflemen walked into range. Every half second he looks again,
+      and only if what he holds is harmless or has gone out of reach: an armed enemy
+      nearest to him inside his own range takes its place. Bots only, because a
+      player's target may be one the player chose. Alone in 32 mirrored duels it won
+      22; ranking targets by matchup or by low health, tested beside it, won nothing. */
+   if(u.p.ai&&G.tick%15===u.id%15&&tgt.p&&tgt.p.i>=0&&(!armedTgt(tgt)||dhyp(tgt.x-u.x,tgt.y-u.y)>rgOf(u,tgt)+1)){
+    const e=nearestEnemy(u,rgOf(u)+.5);
+    if(e&&e!==tgt&&armedTgt(e)){u.target=e;u.path=null;break}
+   }
    const d=dhyp(tgt.x-u.x,tgt.y-u.y)-(tgt.kind==='bld'?tgt.sz*.45:0);
    const minR=t.mrg||0;
    const rg=u.key==='para'?paraMun(tgt).rg:rgOf(u,tgt); // v30: paratrooper range follows the selected munition. v79: everything else follows the uplink. v88: ...and a spotted target adds Forward Observer's tiles on top
@@ -12565,6 +12617,14 @@ function updateUnit(u,dt){
     // resume harvesting if we still have (or can find) a node, unless ordered to park
     if(u.parkAtHQ){u.parkAtHQ=false;u.state='idle';u.path=null;break}
     if(!u.node||u.node.amt<=0)u.node=findNode(u);
+    /* v115: a BOT's truck re-thinks its pile at the drop-off when the bank is badly
+       lopsided. findNode's servo was only ever asked when a pile ran dry, so a truck
+       once sent to a battery kept at it for minutes while thousands of power sat
+       unspent. A human's truck stays on the pile it was given. */
+    else if(u.p.ai){
+     const sk=resSkew(u.p);
+     if((sk<0?-sk:sk)>=RES_HARD&&u.node.t!==(sk>0?'battery':'plastic')){const was=u.node;u.node=null;u.node=findNode(u)||was;}
+    }
     if(u.node){u.state='togo';truckToNode(u,u.node)}else u.state='idle';
    } else {if(!u.path||u.wp>=u.path.length){u.path=findPath(u.x,u.y,hq.x,hq.y,true,unitRad(u));u.wp=0}moveAlong(u,dt);}
    break}
@@ -12768,16 +12828,22 @@ function separation(){
     which is bit-for-bit the v67 arithmetic; when one side is pinned the mobile side
     takes the whole gap instead; when both are pinned nothing moves. */
  const pinned=e=>e.state==='harvest'||e.entrenched;
+ /* v115: A PARKED MAN MAKES WAY. When one of a friendly pair is marching and the other
+    is only standing there, the one standing takes the whole push, so a column walks
+    through its own camp instead of grinding against it. Never a held unit: hold
+    position means hold. */
+ const marching=e=>!!e.path&&e.state!=='idle',parked=e=>e.state==='idle'&&!e.hold;
  for(const u of G.units){
   if(u.t.fly||u.garrisoned)continue;
-  const pu=pinned(u)?1:0;
+  const pu0=pinned(u)?1:0;
   const cx=Math.floor(u.x),cy=Math.floor(u.y);
   for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
    const lst=cell[key(cx+ox,cy+oy)];if(!lst)continue;
    for(const v of lst){if(v===u||v.id<u.id)continue;
-    const pv=pinned(v)?1:0;
+    let pu=pu0,pv=pinned(v)?1:0;
     if(pu&&pv)continue;
     const dx=u.x-v.x,dy=u.y-v.y,d=dhyp(dx,dy),min=.55;
+    if(d<min&&!pu&&!pv&&allied(u.p,v.p)){if(marching(u)&&parked(v))pu=1;else if(marching(v)&&parked(u))pv=1;}
     if(d<min&&d>.001){const push=(min-d)/((pu?0:1)+(pv?0:1)),px=dx/d*push,py=dy/d*push;
      if(!pu&&passableR(u.x+px,u.y+py,unitRad(u))){u.x+=px;u.y+=py}
      if(!pv&&passableR(v.x-px,v.y-py,unitRad(v))){v.x-=px;v.y-=py}}
@@ -12985,14 +13051,16 @@ function influence(){
  G.inf={t:G.tick,W,arr};
  return G.inf;
 }
-// summed combat power near (x,y) from pl's perspective: foe=true -> enemies, false -> own
+// summed combat power near (x,y) from pl's perspective: foe=true -> enemies, false -> own.
+// v115: an ALLY is not an enemy. Through v114 it was counted as one, so in a team game a
+// wave fighting beside its ally's army could read that army as the reason to retreat.
 function powAt(pl,x,y,foe){
  const I=influence(),W=I.W,cx=Math.min(W-1,Math.max(0,x/INF_CELL|0)),cy=Math.min(W-1,Math.max(0,y/INF_CELL|0));
  let s=0;
  for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
   const nx=cx+ox,ny=cy+oy;if(nx<0||ny<0||nx>=W||ny>=W)continue;
   const w=(ox||oy)?0.45:1;
-  for(const q of G.players){if(!q.alive||q.i<0)continue;if(foe?(q!==pl):(q!==pl?false:true))s+=I.arr[q.i][ny*W+nx]*w;}
+  for(const q of G.players){if(!q.alive||q.i<0)continue;if(foe?!allied(q,pl):q===pl)s+=I.arr[q.i][ny*W+nx]*w;}
  }
  return s;
 }
@@ -13442,6 +13510,32 @@ function aiPickUnit(p,pr,opts){
  for(let i=0;i<wcum.length;i++)if(r<wcum[i])return wkey[i];
  return wkey[wkey.length-1];
 }
+/* v115: where one man of a wave is sent, lifted out of the launch so the gather can
+   ask for the same point when it lets the wave go. */
+function aiWaveAim(p,u,d){
+ let ax=d.x,ay=d.y;
+ if(u.t.rg>=6){ // v48: siege pieces (mortar/arty/sniper) stand off 3 tiles and bombard
+  const bx=p.start.x-d.x,by=p.start.y-d.y,bL=dhyp(bx,by)||1;
+  ax=d.x+bx/bL*3;ay=d.y+by/bL*3;
+ }
+ return safeSpot(clamp(ax+(srand()-.5)*5,2,G.map.N-3),clamp(ay+(srand()-.5)*5,2,G.map.N-3));
+}
+/* v115: how many trucks a bot wants. Scaled by drop-offs, then bounded by the
+   plastic actually in reach of them, so a fleet shrinks with its piles instead of
+   being replaced truck for truck beside ground that has nothing left to mine. */
+function aiTruckWant(p,drops){
+ let near=0;
+ for(const n of G.map.nodes){
+  if(n.t!=='plastic'||n.amt<=0)continue;
+  if(drops.some(b=>dhyp(b.x-n.x,b.y-n.y)<AI_TRUCK_R))near+=n.amt;
+ }
+ return Math.min(AI_TRUCK_MAX,AI_TRUCK_BASE+drops.length*AI_TRUCK_PER,AI_TRUCK_MIN+Math.floor(near/AI_TRUCK_PILE));
+}
+/* v115: is an armed enemy standing on this drop-off? A truck rolled out into one is
+   dead before its first load. Honours concealment, like every other bot read. */
+function aiDropHot(p,b){
+ return G.units.some(e=>e.t.dm&&e.hp>0&&!e.garrisoned&&e.p&&e.p.i>=0&&!allied(e.p,p)&&!hid81(e,p)&&dhyp(e.x-b.x,e.y-b.y)<AI_TRUCK_HOT);
+}
 function aiTick(p){
  const ai=p.ai;if(!p.alive)return;
  const pr=ai.pr||AI_PROFILES.balanced; // behavior profile (fallback for safety)
@@ -13465,7 +13559,7 @@ function aiTick(p){
  const lowE=p.res.e<60;
  // v22: once the expansion timer fires, save plastic for the outpost by raising
  // the spending floor on discretionary buildings and army production.
- const maxOut=G.map.N>=64?3:2;
+ const maxOut=G.map.N>=64?AI_OUTPOSTS[1]:AI_OUTPOSTS[0];
  const saveExp=ai.saveExp=ai.t>ai.nextExpand&&has('barracks')&&count('outpost')<maxOut;
 
  /* ---- REBUILD THE HEADQUARTERS ----
@@ -13501,10 +13595,9 @@ function aiTick(p){
 
  // ---- TRUCKS / ECONOMY ----
  const trucks=p.units.filter(u=>u.key==='truck');
- // scale truck count with number of drop buildings (HQ + outposts)
- const wantTrucks=Math.min(9,2+drops.length*2); // v22: expansions add real economy
- const truckBld=drops.find(b=>!b.queue.length)||hq;
- if(truckBld&&trucks.length<wantTrucks&&p.res.p>=80&&(!truckBld.queue||!truckBld.queue.length))trainUnit(truckBld,'truck');
+ const wantTrucks=aiTruckWant(p,drops); // v115: was min(9, 2 + 2 per drop-off)
+ const truckBld=drops.find(b=>!b.queue.length&&!aiDropHot(p,b))||hq;
+ if(truckBld&&!aiDropHot(p,truckBld)&&trucks.length<wantTrucks&&p.res.p>=80&&(!truckBld.queue||!truckBld.queue.length))trainUnit(truckBld,'truck');
  for(const tr of trucks)if(tr.state==='idle'){const n=findNode(tr);if(n)orderHarvest(tr,n)}
 
  // ---- SUPPLY: never let the army stall on headroom. Ahead of the wish list
@@ -13603,11 +13696,11 @@ function aiTick(p){
  aiResearch(p);
 
  // ---- EXPANSION (v22): forward Outposts at uncovered nodes, re-armed over the match.
- // Up to 2-3 (map-size dependent); the timer re-arms after each placement and keeps
+ // Up to AI_OUTPOSTS (map-size dependent; 2-3 through v114); the timer re-arms after each placement and keeps
  // trying after an outpost dies or its node runs dry.
  if(ai.t>ai.nextExpand&&has('barracks')&&count('outpost')<maxOut&&p.res.p>=bcost(p,'outpost').p+30){
   const spot=aiOutpostSpot(p);
-  if(spot){placeBuilding(p,'outpost',spot.x,spot.y);ai.nextExpand=ai.t+130+srand()*130;}
+  if(spot){placeBuilding(p,'outpost',spot.x,spot.y);ai.nextExpand=ai.t+AI_OUT_NEXT[0]+srand()*AI_OUT_NEXT[1];}
   else ai.nextExpand=ai.t+60; // nothing uncovered right now; check again later
  }
  // protect each outpost with a forward guard tower (at most one placement per tick)
@@ -14178,7 +14271,8 @@ function aiTick(p){
     fighting; under that it has arrived, and dissolving it is what re-aims
     everybody - the still-busy few included, whose auto-acquire re-engages
     them the moment the relaunch points them anywhere near a target. */
- const waveLive=wu99.length>=3&&waveBusy99>=Math.max(2,Math.ceil(wu99.length*0.25));
+ // v115: a wave still gathering is live however many of its men stand idle at the point
+ const waveLive=wu99.length>=3&&(!!ai.waveForm||waveBusy99>=Math.max(2,Math.ceil(wu99.length*0.25)));
  /* v99 owner feedback: A WAVE THAT ENDED STANDING ROLLS FORWARD. Dissolution
     reaches here two ways, and they must not pace alike. A wave that was WIPED
     (under three survivors) regroups on the profile's clock, exactly as before.
@@ -14278,15 +14372,23 @@ function aiTick(p){
      }
     }
    }
+   /* v115 THE GATHER. A long assault march stops AI_FORM_R short of its objective and
+      goes in together. Not a feint (it never arrives), not a split wave (its two
+      prongs have two objectives), and not the hill or the flag, where being there
+      first is the point. */
+   let form=null;
+   if(raze76&&!feint&&!alt){
+    let mx=0,my=0;for(const u of wave){mx+=u.x;my+=u.y}mx/=wave.length;my/=wave.length;
+    const L=dhyp(mx-dest.x,my-dest.y);
+    if(L>AI_FORM_MIN){
+     const f=safeSpot(dest.x+(mx-dest.x)/L*AI_FORM_R,dest.y+(my-dest.y)/L*AI_FORM_R);
+     form={x:f.x,y:f.y,t:ai.t+Math.ceil(L/1.2)+15}; // give up waiting: the march at 2 tiles/s in AI-ticks, plus nine seconds
+    }
+   }
    wave.forEach((u,i)=>{
     if(riders&&riders.has(u))return; // boarding the transport; the doctrine delivers them
     const d0=(alt&&i<half)?alt:dest;
-    let ax=d0.x,ay=d0.y;
-    if(u.t.rg>=6){ // v48: siege pieces (mortar/arty/sniper) stand off 3 tiles and bombard
-     const bx3=p.start.x-d0.x,by3=p.start.y-d0.y,bL=dhyp(bx3,by3)||1;
-     ax=d0.x+bx3/bL*3;ay=d0.y+by3/bL*3;
-    }
-    const d2=safeSpot(clamp(ax+(srand()-.5)*5,2,G.map.N-3),clamp(ay+(srand()-.5)*5,2,G.map.N-3));
+    const d2=(form&&!feint)?safeSpot(clamp(form.x+(srand()-.5)*6,2,G.map.N-3),clamp(form.y+(srand()-.5)*6,2,G.map.N-3)):aiWaveAim(p,u,d0); // v48's siege stand-off lives in aiWaveAim since v115
     if(feint){u.aiRole='feint';u.aiRoleT=ai.t+13;}
     else u.aiWave=ai.waveId;
     orderMove(u,d2.x,d2.y,true);
@@ -14295,12 +14397,13 @@ function aiTick(p){
    else{
     ai.phase='attack';
     ai.waveDest={x:dest.x,y:dest.y}; // v99: the standing aim point reinforcements march on. Plain data on the brain: _encAi copies it, loadState spreads it back
+    ai.waveForm=form;                // v115: plain data beside waveDest, so _encAi and loadState carry it unasked
     ai.waveRaze=raze76;              // ...and whether the press below may advance it
     ai.pushSize=Math.min(pr.pushCap,ai.pushSize+pr.pushGrow);
     ai.nextPush=ai.t+pr.repeat[0]+srand()*pr.repeat[1];
     // v48: medics ride along - ordered at the same point, their v44 station
     // keeping handles formation, coverage and settling from there.
-    for(const m2 of p.units)if(m2.key==='medic'&&!m2.garrisoned&&m2.hp>0)orderMove(m2,dest.x,dest.y,false);
+    for(const m2 of p.units)if(m2.key==='medic'&&!m2.garrisoned&&m2.hp>0)orderMove(m2,(form||dest).x,(form||dest).y,false);
    }
    if(tgt===G.human){pingEvent(dest.x,dest.y,'#ff6a5a');setTimeout(()=>{if(G&&!G.over)msg(`⚠ ${FAC[p.fac].name} is on the move!`)},(2+Math.random()*3)*1000);}
   }
@@ -14317,7 +14420,23 @@ function aiTick(p){
     held back. (The old `readyArmy<3 -> regroup` else-branch this replaces was
     nearly unreachable - readyArmy counts the whole army, home guard included -
     and the wave-liveness bookkeeping above is now the real end-of-wave door.) */
- if(waveLive&&ai.waveDest&&ai.phase==='attack'){
+ /* v115: let the gathered wave go. Every man not already fighting gets the assault
+    order; one who is fighting keeps his fight and has the objective written as the
+    march he resumes. Runs ahead of the phase test on purpose: a scout brushing the
+    base flips the phase to 'defend', and a wave must not be left standing for it. */
+ if(ai.waveForm&&ai.waveT<ai.t){ // not on the launch tick: wu99 and waveLive were read before that wave existed
+  const f=ai.waveForm,al=wu99.filter(u=>!u.garrisoned);
+  if(!waveLive||!al.length)ai.waveForm=null;
+  else if(ai.t>f.t||al.filter(u=>dhyp(u.x-f.x,u.y-f.y)<AI_FORM_NEAR).length>=al.length*AI_FORM_SHARE){
+   ai.waveForm=null;
+   for(const u of al){
+    const d2=aiWaveAim(p,u,ai.waveDest);
+    if(u.state==='attack')u.savedDest={x:d2.x,y:d2.y};else orderMove(u,d2.x,d2.y,true);
+   }
+   for(const m2 of p.units)if(m2.key==='medic'&&!m2.garrisoned&&m2.hp>0)orderMove(m2,ai.waveDest.x,ai.waveDest.y,false);
+  }
+ }
+ if(waveLive&&!ai.waveForm&&ai.waveDest&&ai.phase==='attack'){
   /* THE PRESS (v99 owner feedback). A live assault walks the enemy base one
      objective at a time: when no enemy building stands within 8 tiles of the
      aim point any more, the point advances to the nearest one still standing,
@@ -14347,7 +14466,7 @@ function aiTick(p){
   const foeF99=foes.reduce((n,q)=>n+q.units.filter(u2=>u2.t.dm&&!u2.garrisoned).length,0);
   const gF99=pr.defendFrac*(((G.tick-ai.defend>1350)&&(readyArmy.length>=foeF99*2+4))?0.25:((G.tick-ai.defend>1350)||(readyArmy.length>=foeF99*2+4))?0.5:1);
   const guardN=Math.ceil(readyArmy.length*gF99);
-  if(idles.length>guardN){
+  if(idles.length>=guardN+AI_REINF_N){ // v115: in squads. One man at a time was one man at a time into the enemy's guns
    idles.sort((a,b2)=>dhyp(a.x-p.start.x,a.y-p.start.y)-dhyp(b2.x-p.start.x,b2.y-p.start.y)); // closest-to-home stay as the guard
    for(const u of idles.slice(guardN)){
     u.aiWave=ai.waveId;
