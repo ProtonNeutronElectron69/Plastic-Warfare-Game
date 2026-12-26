@@ -274,7 +274,7 @@ function drawUnit(c,u){
     whoever can see the unit at all, since the enemy knowing it is lit is the
     warning that makes the ability readable. */
  if(V3P!==1&&u.paintT>0){ // v116: over the model, or a tank would hide its own mark
-  const py=sy-gz-(fly?4:14),pr=(fly?15:11)*K*(V3P?1.7:1),rot=G.tick*.07,pf=.55+.35*Math.sin(G.tick*.35+u.id);
+  const py=sy-gz-(fly?4:14),pr=(fly?15:11)*K*(V3P?1.35:1),rot=G.tick*.07,pf=.55+.35*Math.sin(G.tick*.35+u.id);
   c.save();c.globalAlpha=pf;c.strokeStyle='#ff5b45';c.lineWidth=2;c.lineCap='round';
   for(let q=0;q<4;q++){
    const a0=rot+q*1.5708;
@@ -302,10 +302,11 @@ function drawUnit(c,u){
  }
  // entrench cone: a translucent ground wedge showing the gunner's locked firing arc
  if(u.t&&u.t.entrench&&u.entrenched){drawGroundCone(c,u.x,u.y,u.coneDir,rgOf(u),CONE_HALF,FAC[u.p.fac].color,.16);}
- if(u.sel){c.save();c.strokeStyle='#ffec6e';c.lineWidth=2.2;c.setLineDash([4,3]);c.lineDashOffset=-G.tick*1.5;c.beginPath();c.ellipse(sx,sy,(V3P?16:13)*K,(V3P?8:6.5)*K,0,0,7);c.stroke();c.restore();}
+ if(u.sel){c.save();c.strokeStyle='#ffec6e';c.lineWidth=2.2;c.setLineDash([4,3]);c.lineDashOffset=-G.tick*1.5;c.beginPath();c.ellipse(sx,sy,(V3P?14.5:13)*K,(V3P?7.25:6.5)*K,0,0,7);c.stroke();c.restore();}
  }
  if(V3P===1)return;
  const a=u.t.a;
+ if(V3P)v3UnitLive(c,u,sx,sy);
  if(!V3P){ // v116: the 3D view has already drawn the body
  c.save();c.translate(sx,sy-gz);if(K!==1)c.scale(K,K);
  if(a==='inf'){
@@ -384,7 +385,7 @@ function drawUnit(c,u){
   const f=clamp(u.flash/.1,0,1);
   const w3=V3P?V3_U[u.key]:null; // v116: the model's own muzzle, where there is a model
   const gz2=w3&&!fly?(w3.gun||.5)*V3_HPX:fly?34:(a==='inf'?11:9)*K;
-  const reach=w3&&!fly?(a==='inf'?18:(w3.len||.5)*36):(a==='inf'||a==='aa'?9:(u.t.big?22:17))*K; // v51: the rack's tubes end far short of a tank barrel
+  const reach=w3&&!fly?(a==='inf'?14:(w3.len||.5)*36):(a==='inf'||a==='aa'?9:(u.t.big?22:17))*K; // v51: the rack's tubes end far short of a tank barrel
   const sang=screenAng(turreted(u.t)&&u.tvis!=null?u.tvis:(u.flashAng!=null?u.flashAng:u.face)); // v41/v51: a turreted hull's flash tracks the visible turret
   const fx=sx+Math.cos(sang)*reach, fy=sy-gz2+Math.sin(sang)*reach;
   const r=(a==='inf'?4.5:(u.t.big?9:6.5))*K*(.55+f*.7);

@@ -33,23 +33,25 @@ let V3_WANT=(function(){try{return localStorage.getItem('pw_view3d')!=='0'}catch
 const V3_NT=[1,1,1];          // what night does to the flat smoke and dust that share the scene; [1,1,1] on the classic look, whose tint pass does it instead
 const V3_HPX=32*Math.SQRT2*Math.cos(Math.PI/6); // screen pixels per tile of HEIGHT at zoom 1 (39.2)
 const V3_LIGHTS=16;
+const V3_MAN=1;              // a soldier's scale. Every unit stands at about 1.3 times the drawing it replaces, by the owner's word; T100.G holds them there
 const v3Hash=()=>typeof location!=='undefined'&&location.hash||'';
-/* army plastics: main moulding, its dark companion, and the accent used for stars and flags */
-const V3_TEAM={green:['#3f8a30','#28591d','#e9c545'],tan:['#d3a45c','#8f6a38','#b8332a'],gray:['#858b93','#54595f','#3a6fd0'],blue:['#2a58ae','#1a3870','#f0f0ea'],neutral:['#5b6067','#3a3e44','#9aa0a8']};
+/* army plastics: main moulding, its dark companion, and the accent used for stars.
+   Flags fly the army's own colour, as they always have. */
+const V3_TEAM={green:['#35752b','#1f4c1a','#e9c545'],tan:['#b39360','#77603c','#b8332a'],gray:['#7b828a','#4b5057','#3a6fd0'],blue:['#24509f','#163265','#f0f0ea'],neutral:['#5b6067','#3a3e44','#9aa0a8']};
 const V3_TINT={ant:{bug:'#5a2a16',bugd:'#2c140a'},fireant:{bug:'#c8351a',bugd:'#6e1808'},roach:{bug:'#5a3618',bugd:'#2e1a0c'},plastic:{load:'#ff9b3a'},battery:{load:'#5cc8ff'},p:{band:'#ffb95e'},e:{band:'#7fe3ff'}};
 /* unit table: m model, s scale, mv model when moving, top = how high its health bar rides (tiles), gun = muzzle height */
 const V3_U={
- grunt:{m:'aim',mv:'run',top:.98,gun:.68},grenadier:{m:'grenadier',top:1.0,gun:.7},gunner:{m:'gunner',top:1.04,gun:.46},bazooka:{m:'bazooka',top:.86,gun:.56},runner:{m:'runner',top:.98,gun:.6},
- sarge:{m:'sarge',top:1.05,gun:.5},mortar:{m:'mortar',top:.84,gun:.4},flamer:{m:'flamer',top:.98,gun:.52},sniper:{m:'sniper',top:.46,gun:.18,prone:1},para:{m:'para',top:.98,gun:.56},
- truck:{m:'truck',s:1.32,top:.66},medic:{m:'medic',s:1.32,top:.74},cmdtruck:{m:'cmdtruck',s:1.24,top:.82},jeep:{m:'jeep',s:1.26,top:.7,gun:.5},bike:{m:'bike',s:1.12,top:.7,gun:.36},apc:{m:'apc',s:1.22,top:.72,gun:.6},arty:{m:'arty',s:1.16,top:.86,gun:.6},
- aatruck:{m:'aatruck_hull',tur:'aatruck_turret',tx:-.15,s:1.28,top:.7,gun:.56},tank:{m:'tank_hull',tur:'tank_turret',s:1.18,top:.78,gun:.54,len:.92},bulltank:{m:'bulltank_hull',tur:'bulltank_turret',s:1.2,top:.94,gun:.62,len:1.15},
- heli:{m:'heli',s:1.12,top:.7,rot:[[-.051,.56,0]]},apache:{m:'apache',s:1.16,top:.7,rot:[[-.051,.56,0]]},choktaw:{m:'choktaw',s:1.2,top:.72,rot:[[-.051,.56,0]]},firebomb:{m:'firebomb',s:1.14,top:.7,rot:[[-.051,.56,0]]},
- chinook:{m:'chinook',s:1.26,top:.9,rot:[[.4165,.63,0],[-.476,.785,0]],r3:1},balloon:{m:'balloon',s:1.0,top:1.9,still:1}
+ grunt:{m:'aim',mv:'run',top:.74,gun:.5},grenadier:{m:'grenadier',top:.78,gun:.44},gunner:{m:'gunner',top:.78,gun:.36},bazooka:{m:'bazooka',top:.62,gun:.42},runner:{m:'runner',top:.86,gun:.45},
+ sarge:{m:'sarge',top:.78,gun:.38},mortar:{m:'mortar',top:.62,gun:.34},flamer:{m:'flamer',top:.74,gun:.4},sniper:{m:'sniper',top:.74,gun:.34},para:{m:'para',top:.74,gun:.44},
+ truck:{m:'truck',s:1.18,top:.6},medic:{m:'medic',s:1.18,top:.64},cmdtruck:{m:'cmdtruck',s:1.2,top:.72},jeep:{m:'jeep',s:1.08,top:.62,gun:.46},bike:{m:'bike',s:1.0,top:.62,gun:.26},apc:{m:'apc',s:1.05,top:.68,gun:.53},arty:{m:'arty',s:.86,top:.66,gun:.46},
+ aatruck:{m:'aatruck_hull',tur:'aatruck_turret',tx:-.15,s:1.16,top:.68,gun:.48},tank:{m:'tank_hull',tur:'tank_turret',s:.79,top:.62,gun:.36,len:.62},bulltank:{m:'bulltank_hull',tur:'bulltank_turret',s:.91,top:.76,gun:.46,len:.92},
+ heli:{m:'heli',s:.92,top:.62,rot:[[-.051,.55,0]]},apache:{m:'apache',s:.92,top:.62,rot:[[-.051,.55,0]]},choktaw:{m:'choktaw',s:.98,top:.66,rot:[[-.051,.55,0]]},firebomb:{m:'firebomb',s:.98,top:.66,rot:[[-.051,.55,0]]},
+ chinook:{m:'chinook',s:1.55,top:1.1,rot:[[.4165,.62,0],[-.476,.773,0]],r3:1},balloon:{m:'balloon',s:1.14,top:2.05,still:1}
 };
 /* building table: top = where the bar rides, ry = which way the door faces, h = height the build-up climbs to */
 const V3_B={
- hq:{top:2.0,h:1.85},barracks:{top:1.05,h:.9,ry:1},lab:{top:1.95,h:1.9},garage:{top:1.75,h:1.85,ry:1},helipad:{top:1.0,h:1.0},generator:{top:1.15,h:1.3},supply:{top:1.2,h:1.1},guardtower:{top:2.4,h:2.5},
- radar:{top:1.9,h:2.1},radiotower:{top:2.6,h:3.4},dump:{top:1.4,h:1.3},bunker:{top:1.35,h:1.2},outpost:{top:1.3,h:1.05},turbine:{top:3.5,h:2.75},fwdpad:{top:1.0,h:1.2},foundry:{top:1.7,h:2.2},cmdpost:{top:1.6,h:1.45},
+ hq:{top:2.0,h:1.85},barracks:{top:1.05,h:.9,ry:1},lab:{top:1.6,h:1.6},garage:{top:1.75,h:1.85,ry:1},helipad:{top:1.0,h:1.0},generator:{top:1.15,h:1.3},supply:{top:1.4,h:1.25},guardtower:{top:2.4,h:2.5},
+ radar:{top:1.6,h:1.5},radiotower:{top:2.6,h:3.4},dump:{top:1.25,h:1.05},bunker:{top:1.35,h:1.2},outpost:{top:1.75,h:1.6},turbine:{top:3.5,h:2.75},fwdpad:{top:1.0,h:1.2},foundry:{top:1.7,h:2.2},cmdpost:{top:1.6,h:1.45},
  barricade:{top:.75,h:.8},hbarricade:{top:.85,h:.9}
 };
 /* prop table: [model, scale, heading] - heading null means "whichever way it fell" */
@@ -58,7 +60,7 @@ const V3_NEST={ant:'nest_ant',fireant:'nest_ant',roach:'nest_roach'};
 const V3_BUG={ant:.62,fireant:.62,roach:1.1,mouse:1.15,bee:.85,wasp:.85};
 /* light for each phase of the day: sun colour, strength, direction; sky, ground bounce; how much the plastic mirrors; what flat smoke is multiplied by */
 const V3_SKY={
- day:  {sun:'#fff0d6',i:3.2,d:[-.78,.95,.30], sky:'#cfe4ff',gnd:'#5c6440',h:.42,env:.50,n:0,nt:[1,1,1]},
+ day:  {sun:'#fff0d6',i:3.2,d:[-.78,.95,.30], sky:'#cfe4ff',gnd:'#7c8068',h:.75,env:.55,n:0,nt:[1,1,1]},
  dusk: {sun:'#ff9448',i:2.7,d:[-.95,.42,.34], sky:'#c3a4c4',gnd:'#5a4438',h:.42,env:.34,n:.65,nt:[.95,.72,.58]},
  night:{sun:'#8fb2ff',i:.95,d:[-.45,.95,-.42],sky:'#4a66b4',gnd:'#1c2436',h:.50,env:.17,n:1,nt:[.36,.40,.50]},
  dawn: {sun:'#ffc4a4',i:2.3,d:[.80,.50,.42],  sky:'#d4b8d8',gnd:'#584a4c',h:.42,env:.34,n:.45,nt:[.92,.80,.88]}
@@ -143,15 +145,15 @@ const V3_GLSL_N='float h3_(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)
 function v3Uni(s){const u=V3.u;s.uniforms.uLN=u.ln;s.uniforms.uLP=u.lp;s.uniforms.uLC=u.lc;s.uniforms.uLD=u.ld;s.uniforms.uTm=u.tm;s.uniforms.uNight=u.night}
 /* lit: 0 ordinary, 1 a window (dark by day, warm after dusk), 2 always glowing, 3 a blinking lamp */
 function v3Plastic(col,o,lit,sway){
- const T=V3.T,m=new T.MeshPhysicalMaterial(Object.assign({color:col,roughness:.44,clearcoat:.32,clearcoatRoughness:.30,vertexColors:true},o||{}));
+ const T=V3.T,m=new T.MeshPhysicalMaterial(Object.assign({color:col,roughness:.55,clearcoat:.14,clearcoatRoughness:.35,vertexColors:true},o||{}));
  m.onBeforeCompile=s=>{v3Uni(s);
-  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aD;varying vec4 vD_;varying vec3 vW_;uniform float uTm;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nvD_=aD;'+(sway?'{float w_=color.g;vec4 o_=instanceMatrix*vec4(0.,0.,0.,1.);transformed.z+=(sin(w_*6.5-uTm*5.2+o_.x)*.10+sin(w_*3.1-uTm*2.3+o_.z)*.07)*w_;transformed.y-=w_*w_*.05*(1.+sin(uTm*1.1+o_.x));}':''))
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aD;varying vec4 vD_;varying vec3 vW_;varying vec3 vL_;uniform float uTm;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvD_=aD;vL_=position*length(instanceMatrix[0].xyz);'+(sway?'{float w_=color.g;vec4 o_=instanceMatrix*vec4(0.,0.,0.,1.);transformed.z+=(sin(w_*6.5-uTm*5.2+o_.x)*.10+sin(w_*3.1-uTm*2.3+o_.z)*.07)*w_;transformed.y-=w_*w_*.05*(1.+sin(uTm*1.1+o_.x));}':''))
    .replace('#include <project_vertex>','#include <project_vertex>\nvW_=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;');
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vD_;varying vec3 vW_;uniform float uTm;uniform float uNight;\n'+V3_GLSL_L+V3_GLSL_N)
-   .replace('#include <color_fragment>','if(vW_.y>vD_.y)discard;diffuseColor.rgb*=.34+.66*vColor.r;\nfloat so_=0.;if(vD_.z>.01){so_=smoothstep(.95-.55*vD_.z,1.35-.5*vD_.z,n3_(vW_*1.7)*.75+n3_(vW_*5.)*.3+min(.25,vW_.y*.16));diffuseColor.rgb*=mix(vec3(1.),vec3(.13,.11,.10),so_);}')
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vD_;varying vec3 vW_;varying vec3 vL_;uniform float uTm;uniform float uNight;\n'+V3_GLSL_L+V3_GLSL_N)
+   .replace('#include <color_fragment>','if(vW_.y>vD_.y)discard;diffuseColor.rgb*=.20+.80*smoothstep(.04,.96,vColor.r);diffuseColor.rgb*=.90+.16*n3_(vL_*13.)+.06*n3_(vL_*41.);\nfloat so_=0.;if(vD_.z>.01){so_=smoothstep(.95-.55*vD_.z,1.35-.5*vD_.z,n3_(vW_*1.7)*.75+n3_(vW_*5.)*.3+min(.25,vW_.y*.16));diffuseColor.rgb*=mix(vec3(1.),vec3(.13,.11,.10),so_);}')
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.95,so_);')
-   .replace('#include <opaque_fragment>','{vec3 vn_=normalize(vNormal);float fr_=pow(1.-abs(dot(vn_,normalize(vViewPosition))),2.4);outgoingLight+=diffuseColor.rgb*fr_*.30*vColor.r*(1.-.78*uNight);\noutgoingLight+=diffuseColor.rgb*toyL(vW_,inverseTransformDirection(vn_*(gl_FrontFacing?1.:-1.),viewMatrix));'+
+   .replace('#include <opaque_fragment>','{vec3 vn_=normalize(vNormal);float fr_=pow(1.-abs(dot(vn_,normalize(vViewPosition))),2.4);outgoingLight+=diffuseColor.rgb*fr_*.07*vColor.r*(1.-.78*uNight);\noutgoingLight+=diffuseColor.rgb*toyL(vW_,inverseTransformDirection(vn_*(gl_FrontFacing?1.:-1.),viewMatrix));'+
     (lit===1?'outgoingLight+=vec3(1.,.62,.24)*uNight*uNight*1.5*vD_.w;':lit===2?'outgoingLight+=diffuseColor.rgb*(1.1+.45*sin(uTm*3.1+vW_.x*3.));':lit===3?'outgoingLight+=diffuseColor.rgb*vD_.w*3.;':'')+
     'float ed_=smoothstep(vD_.y-.07,vD_.y,vW_.y)*step(vD_.y,40.);outgoingLight+=vec3(1.,.72,.25)*ed_*.9+vec3(vD_.x*.55);}\n#include <opaque_fragment>');
  };
@@ -164,15 +166,19 @@ function v3Mat(name,fac,col){
  if(k>=0||name==='flag')key=fac+'|'+name;else if(tint)key=fac+'|'+name;
  if(v.mats[key])return v.mats[key];
  let m;
- if(k>=0)m=v3Plastic((tm||V3_TEAM.neutral)[k],k===1?{roughness:.48,clearcoat:.2}:null);
- else if(name==='flag'){const f=/^flag_/.test(fac)?(V3_TEAM[fac.slice(5)]?V3_TEAM[fac.slice(5)][0]:'#f4f7fb'):(tm||V3_TEAM.neutral)[2];m=v3Plastic(f,{roughness:.8,clearcoat:0,side:v.T.DoubleSide},0,true)}
- else if(name==='win')m=v3Plastic(col,{roughness:.12,clearcoat:1,envMapIntensity:1.4},1);
- else if(name==='glow')m=v3Plastic(col,null,2);
+ if(k>=0)m=v3Plastic((tm||V3_TEAM.neutral)[k],k===1?{roughness:.62,clearcoat:.08}:null);
+ else if(name==='flag'){const f=/^flag_/.test(fac)?(V3_TEAM[fac.slice(5)]?V3_TEAM[fac.slice(5)][0]:'#f4f7fb'):(tm||V3_TEAM.neutral)[0];m=v3Plastic(f,{roughness:.8,clearcoat:0,side:v.T.DoubleSide},0,true)}
+ else if(name==='win'||name==='hot')m=v3Plastic(col,{roughness:.14,clearcoat:1,envMapIntensity:1.2},1);
+ else if(name==='bulb'||name==='spark')m=v3Plastic(col,{roughness:.25},1);
+ else if(name==='glass')m=v3Plastic(col,{roughness:.12,clearcoat:1,envMapIntensity:1.2}); // a windscreen: like a window, but nobody lights it at night
+ else if(name==='white')m=v3Plastic(col,{emissive:'#ffffff',emissiveIntensity:.13}); // aerials and dishes stay white on their shaded side
+ else if(name==='blk')m=v3Plastic(col,{roughness:.5,clearcoat:.12});
+ else if(name==='glow'||name==='glowy')m=v3Plastic(col,null,2);
  else if(name==='lamp')m=v3Plastic(col,{roughness:.25},3);
  else if(name==='dome')m=v3Plastic(col,{roughness:.07,clearcoat:1,envMapIntensity:1.7},1);
  else if(name==='wing')m=v3Plastic(col,{roughness:.15,transparent:true,opacity:.5,side:v.T.DoubleSide,depthWrite:false});
  else if(/^(leaf|petal|dryleaf|stem|puff|paper)$/.test(name))m=v3Plastic(tint||col,{roughness:.65,clearcoat:.05,side:v.T.DoubleSide});
- else if(/terra|soil|wood|rock|cream|hill|card|paperw|crumb|fur|puff/.test(name))m=v3Plastic(tint||col,{roughness:.92,clearcoat:0,envMapIntensity:.4});
+ else if(/terra|soil|wood|rock|cream|hill|card|paperw|crumb|fur|puff|bag/.test(name))m=v3Plastic(tint||col,{roughness:.92,clearcoat:0,envMapIntensity:.4});
  else if(/gold|copper|tin/.test(name))m=v3Plastic(col,{metalness:.7,roughness:.3});
  else m=v3Plastic(tint||col);
  return v.mats[key]=m;
@@ -441,9 +447,9 @@ function v3PlaceUnit(u){
  if(u.flag)v3Put('ctfflag','flag_'+u.flag.owner.fac,p.x-Math.cos(p.f)*.22,.12,p.y-Math.sin(p.f)*.22,-.3,.8);
  if(u.t.a==='inf'){
   // a moulded man has one pose: he is hopped along, the way a hand would do it
-  const ph=t*.5+u.id*1.7,hop=mv&&!w.prone?Math.abs(Math.sin(ph))*.09:0,aim=!mv&&u.target&&u.tface!=null?u.tface:null;
+  const ph=t*.5+u.id*1.7,hop=mv?Math.abs(Math.sin(ph))*.09:0,aim=!mv&&u.target&&u.tface!=null?u.tface:null;
   if(aim!=null){const dd=Math.atan2(Math.sin(aim-p.f),Math.cos(aim-p.f));p.f+=dd*Math.min(1,v.dt*22)}
-  v3Put(mv&&w.mv||w.m,fac,p.x-Math.cos(p.f)*fl*.05,hop,p.y-Math.sin(p.f)*fl*.05,-p.f,1.34,mv&&!w.prone?Math.sin(ph)*.1:0,fl*.1+(mv&&!w.prone?-.06:0));
+  v3Put(mv&&w.mv||w.m,fac,p.x-Math.cos(p.f)*fl*.05,hop,p.y-Math.sin(p.f)*fl*.05,-p.f,V3_MAN,mv?Math.sin(ph)*.1:0,fl*.1+(mv?-.06:0));
   v.near.set(u.id,{u,fac,m:w.m,f:p.f,x:p.x,y:p.y,t:v.fr});
   return;
  }
@@ -468,9 +474,9 @@ function v3PlaceBld(b){
  v3Put(k,fac,b.x,0,b.y,ry,b.t.barr?1:b.sz===3?1.02:1,0,0,d);
  if(k==='guardtower')v3Put('guardtower_gun',fac,b.x,0,b.y,-(b.tface||0),1,0,0,d);
  else if(!done)return;
- else if(k==='radar')v3Put('radar_dish',fac,b.x,1.1,b.y,-.785+Math.sin(t*.03+id)*.95,1,0,0,d);
+ else if(k==='radar')v3Put('radar_dish',fac,b.x,1.14,b.y,-.785+Math.sin(t*.03+id)*.95,1,0,0,d);
  else if(k==='turbine')v3Put('turbine_rotor',fac,b.x+.27,2.62,b.y,0,1,t*.07+id,0,d);
- else if(k==='helipad'||k==='fwdpad'){const wd=bldWind(b),q=k==='helipad'?[-.45,1.15,-1.28]:[.8,.62,-.8];v3Put('windsock',fac,b.x+q[0],q[1],b.y+q[2],.5+wd*.35,k==='helipad'?1:.8,0,-.5+wd*.4)}
+ else if(k==='fwdpad'){const wd=bldWind(b);v3Put('windsock',fac,b.x+.8,.62,b.y-.8,.5+wd*.35,.8,0,-.5+wd*.4)}
 }
 function v3PlaceItem(it){
  const o=it[2],t=G.tick,v=V3;
@@ -481,7 +487,7 @@ function v3PlaceItem(it){
    if(o.t==='stick')return v3Put('stick','x',o.x,0,o.y,-(o.ang||0),[o.len||3,1.5,1.5]);
    return v3Put(p[0],'x',o.x,0,o.y,p[2]==null?(o.x*7.3+o.y*3.1)%6.28:p[2],p[1])}
   case'node':{const f=.55+.45*clamp(o.amt/o.max,0,1);
-   if(o.wreck)return v3Put('scrap',v3ScrapFac(o.col),o.x,0,o.y,o.x*5.3,1+.45*f);
+   if(o.wreck){const [fac,bld]=v3Scrap(o.col);return v3Put('scrap',fac,o.x,0,o.y,o.x*5.3,v3ScrapSize(o.max,bld)*(.7+.3*clamp(o.amt/o.max,0,1)))}
    return o.t==='plastic'?v3Put('bricks','x',o.x,0,o.y,o.x*3.7,1.15*f):v3Put('battery','x',o.x,0,o.y,.9+o.x,1.05)}
   case'nest':if(!o.dead)v3Put(V3_NEST[o.species]||'nest_wasp','x',o.x,0,o.y,-.6,1.15);return;
   case'crate':return v3Put('supplycrate',o.kind==='e'?'e':'p',o.x,.04+Math.sin(t*.09+o.x*3)*.02,o.y,.5,1.25);
@@ -490,8 +496,18 @@ function v3PlaceItem(it){
    return v3Put((o.species==='fireant'?'ant':o.species)+(ab?'_b':'_a'),o.species,p.x,fly?.42+Math.sin(t*.13+o.x)*.05:0,p.y,-p.f,s,0,0,[clamp((o.flash||0)*4,0,1),99,0,1])}
  }
 }
-/* a wreck remembers its army only as a colour */
-function v3ScrapFac(col){for(const f in FAC)if(FAC[f].color===col&&V3_TEAM[f])return f;return 'neutral'}
+/* A wreck remembers its army only as a colour, and kill() darkens that colour on
+   the way in: .8 for a unit or a wall, .78 for a building. So the shade says both
+   whose heap it is and what it was, and no new state is needed to know either.
+   Answers [army, was it a building]. */
+const v3ScrapOf={};
+function v3Scrap(col){
+ if(!v3ScrapOf.n){v3ScrapOf.n=1;for(const f in FAC)if(V3_TEAM[f]){const c=FAC[f].color;v3ScrapOf[c]=v3ScrapOf[shade(c,.8)]=[f,false];v3ScrapOf[shade(c,.78)]=[f,true]}}
+ return v3ScrapOf[col]||['neutral',false];
+}
+/* A man leaves a handful, a tank an armful, a building a heap. Units stop at .8
+   and buildings start at 1.05, so the two can never be mistaken for each other. */
+function v3ScrapSize(max,bld){const q=Math.sqrt(max||0);return bld?clamp(.85+q*.035,1.05,1.6):clamp(.3+q*.04,.42,.8)}
 /* a shot soldier topples over like the toy he is, lies there a moment, and is gone */
 function v3Fallen(){
  const v=V3,now=G.tick;
@@ -500,7 +516,7 @@ function v3Fallen(){
  for(const q of v.fallen){
   if(fogAt(q.x,q.y)!==2)continue;
   const a=(now-q.t)/30,fall=Math.min(1,a/.32),b=fall<1?fall*fall:1-Math.max(0,.12*Math.sin((a-.32)*16)*Math.exp(-(a-.32)*9)),sink=Math.max(0,a-4)*.35;
-  v3Put(q.m,q.fac,q.x,.07*b-sink,q.y,-q.f+q.k*b,1.34,q.s*b*1.5,0);
+  v3Put(q.m,q.fac,q.x,.07*b-sink,q.y,-q.f+q.k*b,V3_MAN,q.s*b*1.5,0);
  }
 }
 /* this frame's small lights, brightest needs first; only what the player can see may cast any */
@@ -587,6 +603,22 @@ function v3Paint(c,it){
   case'prop':return V3P?0:drawProp(c,o);
  }
 }
+/* the lit end of a flamethrower: a warm halo round the flame the model carries */
+function v3UnitLive(c,u,sx,sy){
+ if(u.key!=='flamer')return;
+ const f=v3Pos(u).f,X=.37*V3_MAN,x=sx+(Math.cos(f)-Math.sin(f))*X*HW,y=sy+(Math.cos(f)+Math.sin(f))*X*HH-.43*V3_MAN*V3_HPX,r=8+1.6*Math.sin(G.tick*.7+u.id)+Math.sin(G.tick*1.9);
+ c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,120,30,.6)');g.addColorStop(.5,'rgba(255,80,16,.25)');g.addColorStop(1,'rgba(255,60,10,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.restore();
+}
+/* the badge that floats over a building and says what it is for, the same sign the flat original wore */
+const V3_ICON={lab:'🔬',generator:'⚡',supply:'🪖',dump:'💥',garage:'🔧',outpost:'⬢'};
+function v3Icon(c,b){
+ const s=V3_ICON[b.key];if(!s)return;
+ const p=v3At(b,0,0,V3_B[b.key].top),y=p.y-(b.upg?30:15)+Math.sin(G.tick*.06+(b.id||0))*1.6;
+ c.save();c.font='bold 17px sans-serif';c.textAlign='center';c.textBaseline='middle';
+ c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=3;c.shadowOffsetY=1;
+ if(b.key==='dump'){c.fillStyle='#2e2e34';rr(c,p.x-12,y-11,24,21,4);c.fill();c.shadowColor='transparent'}
+ c.fillStyle=b.key==='outpost'?'#ff9b3a':'#ffe14d';c.fillText(s,p.x,y);c.restore();
+}
 /* a point on a building's model, in the painters' screen space: x,y tiles from its centre, h tiles up */
 function v3At(b,x,y,h){return {x:isoX(b.x+x,b.y+y),y:isoY(b.x+x,b.y+y)-h*V3_HPX}}
 /* what bldLive adds on the classic look, for a building that is a model: smoke,
@@ -599,15 +631,16 @@ function v3BldLive(c,b){
  // a wrecked building burns: dark smoke, and a lick of flame when it is nearly gone
  const hf=b.hp/b.mhp;
  if(hf<.4&&!b.t.barr){const q=v3At(b,-.1,-.1,V3_B[k].top*.62);if(hf<.22)for(let i=0;i<3;i++)halo({x:q.x+(i-1)*b.sz*7+Math.sin(G.tick*.31+i*2)*2,y:q.y+(i&1)*7},9+3*Math.sin(G.tick*.5+i*2.1),'255,150,50',.75);bldSmoke(c,q.x,q.y-4,12,id+5,{dense:1,wind,per:100,rise:64,r0:4,r1:17,a0:.5*(1-hf*1.6),col:'62,58,56'})}
- if(k==='barracks')sm(v3At(b,.25,-.45,1.15),14,{per:120,rise:48,r0:2.6,r1:14,a0:.6,col:'212,206,198'});
+ if(k==='barracks')sm(v3At(b,.25,-.45,1.18),14,{per:120,rise:48,r0:2.6,r1:14,a0:.6,col:'212,206,198'});
  else if(k==='garage')sm(v3At(b,.62,-.8,2.08),16,{per:110,rise:60,r0:3,r1:18,a0:.62,col:'168,168,176'});
  else if(k==='foundry'){const p=v3At(b,-.62,-.62,2.22);halo(p,9,'255,140,60',.4+.15*Math.sin(G.tick*.3+id));sm(p,20,{per:130,rise:80,r0:3.4,r1:24,a0:.6,col:'150,140,132'})}
  else if(k==='hq'){if(bldBlink(90,8,id*11))halo(v3At(b,-.82,-.8,2.7),9,'255,80,55',.9)}
  else if(k==='radiotower'){if(bldBlink(60,6,id*7))halo(v3At(b,.32,.32,3.29),12,'255,70,50',1)}
  else if(k==='turbine'){if(bldBlink(60,6,id*7))halo(v3At(b,-.2,0,2.78),8,'255,70,50',.9)}
  else if(k==='helipad'){const a=.35+.35*Math.sin(G.tick*.2+id);for(const q of [[1.18,1.18],[1.18,-1.18],[-1.18,1.18]])halo(v3At(b,q[0],q[1],.56),6,'255,90,60',a)}
- else if(k==='dump'){const ph=G.tick*.16+id;halo(v3At(b,.66,-.42,1.1),11,'255,180,60',Math.pow(Math.max(0,Math.cos(ph)),3)*.8)}
- else if(k==='generator')halo(v3At(b,.2,.45,.6),12,'255,240,77',.12+.12*Math.sin(G.tick*.15+id));
- else if(k==='bunker'){const n=(b.garrison||[]).length;if(n){const p=v3At(b,0,0,1.6);c.fillStyle='#fff';c.font='bold 11px sans-serif';c.textAlign='center';c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=3;c.strokeText(n+'/'+garCap(b),p.x,p.y);c.fillText(n+'/'+garCap(b),p.x,p.y);c.textAlign='left';const a=(.3+.12*Math.sin(G.tick*.2+id))*(.5+.5*Math.min(1,n/Math.max(1,garCap(b))));for(const q of [[.8,0],[.58,.58],[0,.8]])halo(v3At(b,q[0],q[1],.6),9,'255,200,90',a)}}
+ else if(k==='dump'){const ph=G.tick*.16+id,q=v3At(b,0,0,V3_B.dump.top);halo({x:q.x,y:q.y-15},17,'255,180,60',Math.pow(Math.max(0,Math.cos(ph)),3)*.6)}
+ else if(k==='generator')halo(v3At(b,.48,.3,.56),12,'255,240,77',.12+.12*Math.sin(G.tick*.15+id));
+ if(k==='bunker'){const n=(b.garrison||[]).length;if(n){const p=v3At(b,0,0,1.6);c.fillStyle='#fff';c.font='bold 11px sans-serif';c.textAlign='center';c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=3;c.strokeText(n+'/'+garCap(b),p.x,p.y);c.fillText(n+'/'+garCap(b),p.x,p.y);c.textAlign='left';const a=(.3+.12*Math.sin(G.tick*.2+id))*(.5+.5*Math.min(1,n/Math.max(1,garCap(b))));for(const q of [[.8,0],[.58,.58],[0,.8]])halo(v3At(b,q[0],q[1],.6),9,'255,200,90',a)}}
  else if(k==='fwdpad'&&G.units.some(u=>u.t.fly&&u.hp>0&&u.hp<u.mhp&&!u.garrisoned&&u.p===b.p&&(Math.max(0,Math.abs(u.x-b.x)-b.sz*.5)**2+Math.max(0,Math.abs(u.y-b.y)-b.sz*.5)**2)<=PAD_R*PAD_R)){const p=v3At(b,0,0,.25);c.save();c.globalCompositeOperation='lighter';c.strokeStyle='rgba(120,255,150,'+(.3+.25*Math.sin(G.tick*.25+id)).toFixed(3)+')';c.lineWidth=3.5;c.beginPath();c.ellipse(p.x,p.y,29,14.5,0,0,7);c.stroke();c.restore()}
+ v3Icon(c,b);
 }

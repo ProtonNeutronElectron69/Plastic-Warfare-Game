@@ -203,11 +203,11 @@ def goods(m,ml):
     p=Part();p.box((0,0,.26),(.62,.46,.44),bev=.04,m=olive) # supply drop
     for s in(-1,1):p.box((s*.2,0,.26),(.07,.5,.48),bev=.015,m=band);p.box((0,s*.235,.36),(.12,.03,.07),bev=.01,m=dk);p.limb((s*.33,-.09,.3),(s*.33,.09,.3),.018,m=dk)
     p.box((0,0,.49),(.66,.5,.05),bev=.015,m=olive);p.star((0,0,.525),.13,h=.03,m=mat('white','#f3f1ea',.5));T.append(p.join('supplycrate'))
-    p=Part();r=random.Random(5) # salvage: a heap of snapped plastic in the loser's colour
+    p=Part();r=random.Random(5) # salvage: a heap of snapped plastic in the loser's colour, all of it: no accents
     for i in range(20):
         a=i*2.4;q=.04+.4*((i*7)%11)/11;z=.06+.2*(1-q/.45)*r.random()
         if i%4==0:p.cyl((math.cos(a)*q,math.sin(a)*q,z),(math.cos(a)*q+r.uniform(-.2,.2),math.sin(a)*q+r.uniform(-.2,.2),z+r.uniform(.02,.2)),.03,m=m,seg=8)
-        else:p.box((math.cos(a)*q,math.sin(a)*q,z),(r.uniform(.12,.3),r.uniform(.08,.2),r.uniform(.03,.09)),rot=(r.uniform(-.7,.7),r.uniform(-.7,.7),r.uniform(0,6)),bev=.012,m=m if i%5 else ml)
+        else:p.box((math.cos(a)*q,math.sin(a)*q,z),(r.uniform(.12,.3),r.uniform(.08,.2),r.uniform(.03,.09)),rot=(r.uniform(-.7,.7),r.uniform(-.7,.7),r.uniform(0,6)),bev=.012,m=m if i%5 else mat('teamd','#28591d'))
     p.cyl((.2,-.12,.12),(.24,-.2,.2),.12,m=mat('teamd','#28591d'),seg=14,bev=.02);T.append(p.join('scrap'))
     from buildings import flag
     p=Part();p.cyl((0,0,0),(0,0,.1),.3,.26,m=m,seg=20,bev=.02);p.cyl((0,0,.08),(0,0,.16),.14,.1,m=ml,seg=16);p.cyl((0,0,.1),(0,0,1.32),.03,m=mat('white','#f3f1ea',.5),seg=8);T.append(p.join('flagstand'))
