@@ -250,13 +250,14 @@ function heliRotor(c,key,rot){
  }
 }
 function drawUnit(c,u){
- const sx=isoX(u.x,u.y),sy=isoY(u.x,u.y);
+ const q3=V3P?v3Pos(u):u,sx=isoX(q3.x,q3.y),sy=isoY(q3.x,q3.y); // v116: on the 3D look the rings and bars ride the model's smoothed position
  const col=FAC[u.p.fac].color,b=hx2rgb(col),dk=shade(col,.62),lt=shade(col,1.32),md=shade(col,.85);
  const deep=mixc(b,AMB,.55),litc=mixc(b,WHITE,.4);
  const ang=screenAng(u.face),fly=u.t.fly,gz=fly?34:0,K=uScale(u);
  const moving=u.path&&u.wp<u.path.length,bob=moving?Math.sin(G.tick*.6+u.id*2):0;
+ under:{ // v116: what lies on the ground UNDER the unit. V3P picks the half: see 25d-view3d.js
  // heal glow: a soft pulsing aura on anything topped up by a medic this frame
- if(u.healedAt!=null&&G.tick-u.healedAt<=2){
+ if(V3P!==2&&u.healedAt!=null&&G.tick-u.healedAt<=2){
   const hp=.6+.4*Math.sin(G.tick*.5+u.id);
   c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.45*hp;
   const gy=sy-gz-(fly?0:6);
@@ -272,8 +273,8 @@ function drawUnit(c,u){
     mark as against an aura. Purely cosmetic: no srand, and the mark is drawn for
     whoever can see the unit at all, since the enemy knowing it is lit is the
     warning that makes the ability readable. */
- if(u.paintT>0){
-  const py=sy-gz-(fly?4:14),pr=(fly?15:11)*K,rot=G.tick*.07,pf=.55+.35*Math.sin(G.tick*.35+u.id);
+ if(V3P!==1&&u.paintT>0){ // v116: over the model, or a tank would hide its own mark
+  const py=sy-gz-(fly?4:14),pr=(fly?15:11)*K*(V3P?1.35:1),rot=G.tick*.07,pf=.55+.35*Math.sin(G.tick*.35+u.id);
   c.save();c.globalAlpha=pf;c.strokeStyle='#ff5b45';c.lineWidth=2;c.lineCap='round';
   for(let q=0;q<4;q++){
    const a0=rot+q*1.5708;
@@ -284,6 +285,7 @@ function drawUnit(c,u){
   }
   c.restore();c.globalAlpha=1;
  }
+ if(V3P===2)break under;
  /* v79 "ON ME!" GLOW: a soft green pulse under any infantryman currently inside
     a broadcasting Sarge's radius. Read live rather than stamped on the unit
     (which is what healedAt does) because the buff is a position test that can
@@ -300,8 +302,12 @@ function drawUnit(c,u){
  }
  // entrench cone: a translucent ground wedge showing the gunner's locked firing arc
  if(u.t&&u.t.entrench&&u.entrenched){drawGroundCone(c,u.x,u.y,u.coneDir,rgOf(u),CONE_HALF,FAC[u.p.fac].color,.16);}
- if(u.sel){c.save();c.strokeStyle='#ffec6e';c.lineWidth=2.2;c.setLineDash([4,3]);c.lineDashOffset=-G.tick*1.5;c.beginPath();c.ellipse(sx,sy,13*K,6.5*K,0,0,7);c.stroke();c.restore();}
+ if(u.sel){c.save();c.strokeStyle='#ffec6e';c.lineWidth=2.2;c.setLineDash([4,3]);c.lineDashOffset=-G.tick*1.5;c.beginPath();c.ellipse(sx,sy,(V3P?14.5:13)*K,(V3P?7.25:6.5)*K,0,0,7);c.stroke();c.restore();}
+ }
+ if(V3P===1)return;
  const a=u.t.a;
+ if(V3P)v3UnitLive(c,u,sx,sy);
+ if(!V3P){ // v116: the 3D view has already drawn the body
  c.save();c.translate(sx,sy-gz);if(K!==1)c.scale(K,K);
  if(a==='inf'){
   const set=SPR.done&&SPR.inf[u.key]&&SPR.inf[u.key][u.p.fac];
@@ -373,11 +379,13 @@ function drawUnit(c,u){
   if(!blitVeh(c,u.key,u.p.fac))vehBody(c,u.key,col);
  }
  c.restore();
+ }
  // muzzle flash on the unit
  if(u.flash>0&&u.t.w&&u.t.w!=='f'){
   const f=clamp(u.flash/.1,0,1);
-  const gz2=fly?34:(a==='inf'?11:9)*K;
-  const reach=(a==='inf'||a==='aa'?9:(u.t.big?22:17))*K; // v51: the rack's tubes end far short of a tank barrel
+  const w3=V3P?V3_U[u.key]:null; // v116: the model's own muzzle, where there is a model
+  const gz2=w3&&!fly?(w3.gun||.5)*V3_HPX:fly?34:(a==='inf'?11:9)*K;
+  const reach=w3&&!fly?(a==='inf'?14:(w3.len||.5)*36):(a==='inf'||a==='aa'?9:(u.t.big?22:17))*K; // v51: the rack's tubes end far short of a tank barrel
   const sang=screenAng(turreted(u.t)&&u.tvis!=null?u.tvis:(u.flashAng!=null?u.flashAng:u.face)); // v41/v51: a turreted hull's flash tracks the visible turret
   const fx=sx+Math.cos(sang)*reach, fy=sy-gz2+Math.sin(sang)*reach;
   const r=(a==='inf'?4.5:(u.t.big?9:6.5))*K*(.55+f*.7);
@@ -394,8 +402,8 @@ function drawUnit(c,u){
   c.globalAlpha=.65;c.fillStyle='#ff8c42';c.beginPath();c.arc(6,wob-4,1.7,0,7);c.fill();c.beginPath();c.arc(-5,wob-6,1.3,0,7);c.fill();
   c.textAlign='left';c.textBaseline='alphabetic';c.restore();
  }
- if(u.flag){const fc=FAC[u.flag.owner.fac].color;c.strokeStyle='#5a4632';c.lineWidth=2;c.beginPath();c.moveTo(sx+6,sy-gz-12);c.lineTo(sx+6,sy-gz-32);c.stroke();c.fillStyle=fc;c.beginPath();c.moveTo(sx+6,sy-gz-32);c.lineTo(sx+20,sy-gz-27);c.lineTo(sx+6,sy-gz-22);c.closePath();c.fill();}
- const obY=sy-gz-(u.t.a==='inf'?28:24)*K;
+ if(u.flag&&!V3P){const fc=FAC[u.flag.owner.fac].color;c.strokeStyle='#5a4632';c.lineWidth=2;c.beginPath();c.moveTo(sx+6,sy-gz-12);c.lineTo(sx+6,sy-gz-32);c.stroke();c.fillStyle=fc;c.beginPath();c.moveTo(sx+6,sy-gz-32);c.lineTo(sx+20,sy-gz-27);c.lineTo(sx+6,sy-gz-22);c.closePath();c.fill();}
+ const obY=V3P?sy-gz-V3_U[u.key].top*V3_HPX-7:sy-gz-(u.t.a==='inf'?28:24)*K;
  if(u.sel||u.hp<u.mhp)drawHP(c,sx,obY,u.hp/u.mhp);
  if(u.vr)drawChevrons(c,sx,obY-3,u.vr);          // v29: veterancy chevrons
  if(u.hold&&allied(u.p,G.human))drawHoldBadge(c,sx+17,obY+2); // v29: hold-position badge
@@ -820,6 +828,8 @@ function drawBld(c,b){
  const S=b.sz*HW; // footprint half-width in screen px
  const HD=b.sz*HH; // footprint half-depth
  const deep=mixc(B0,AMB,.55),litc=mixc(B0,WHITE,.4);
+ under:{ // v116: what lies on the ground under the building, as in drawUnit
+ if(V3P===2)break under;
  // footprint tint + selection ring on the actual tile diamond
  c.fillStyle=rgba(AMB.r,AMB.g,AMB.b,.16);
  c.beginPath();c.moveTo(isoX(b.tx,b.ty),isoY(b.tx,b.ty));c.lineTo(isoX(b.tx+b.sz,b.ty),isoY(b.tx+b.sz,b.ty));c.lineTo(isoX(b.tx+b.sz,b.ty+b.sz),isoY(b.tx+b.sz,b.ty+b.sz));c.lineTo(isoX(b.tx,b.ty+b.sz),isoY(b.tx,b.ty+b.sz));c.closePath();c.fill();
@@ -833,10 +843,12 @@ function drawBld(c,b){
   c.restore();c.globalAlpha=1;
  }
  if(b.sel){c.save();c.strokeStyle='#ffec6e';c.lineWidth=2.4;c.setLineDash([5,4]);c.lineDashOffset=-G.tick*1.5;c.stroke();c.restore();}
+ }
+ if(V3P===1)return;
  // --- wildlife nest structure (v25): the den body is drawn from the map layer;
  //     here we only add selection + a health bar so damage on the den reads clearly ---
  if(b.key==='nest'){
-  if(b.sel||b.hp<b.mhp)drawHP(c,sx,sy-26,b.hp/b.mhp);
+  if(b.sel||b.hp<b.mhp)drawHP(c,sx,sy-(V3P?48:26),b.hp/b.mhp);
   return;
  }
  // --- v107 level art: painted live at its footprint, like a wall ---
@@ -846,13 +858,16 @@ function drawBld(c,b){
   return;
  }
  // --- barricade: dark-gray (neutral) or team-colored Czech hedgehog, no molded base ---
+ if(V3P&&b.t.barr){if(b.sel||b.hp<b.mhp)drawHP(c,sx,sy-V3_B[b.key].top*V3_HPX,b.hp/b.mhp);return;} // v116
  if(b.t.barr){ // v88: both walls are live-painted; drawBarricade reads t.hbarr for the heavier one
   plShadow(c,sx,sy+HD*.5,S*1.15,HD*1.1,.3);
   drawBarricade(c,b,sx,sy);
   if(b.sel||b.hp<b.mhp)drawHP(c,sx,sy-20,b.hp/b.mhp);
   return;
  }
- c.save();c.translate(sx,sy);const pr=b.prog;if(pr<1){c.globalAlpha=.5+.5*pr;c.translate(0,(1-pr)*10);}
+ const pr=b.prog;
+ if(V3P)v3BldLive(c,b);else{ // v116: the model is drawn; only its smoke and lamps are left
+ c.save();c.translate(sx,sy);if(pr<1){c.globalAlpha=.5+.5*pr;c.translate(0,(1-pr)*10);}
  const k=b.key;
  {
   const cell=SPR.done&&SPR.bld[k]&&SPR.bld[k][b.p.fac];
@@ -864,9 +879,11 @@ function drawBld(c,b){
   bldLive(c,b,col);
  }
  c.restore();
+ }
+ const k=b.key,top3=V3P?V3_B[k].top*V3_HPX:0;
  // upgraded building tell: a small gold chevron badge floating above it
  if(b.upg&&b.prog>=1){
-  const by=sy-(k==='hq'?78:k==='guardtower'?72:k==='turbine'?96:54)-2; // v114: the turbine's rotor reaches ~96 above its centre now
+  const by=sy-(V3P?top3+12:k==='hq'?78:k==='guardtower'?72:k==='turbine'?96:54)-2; // v114: the turbine's rotor reaches ~96 above its centre now
   c.save();c.translate(sx,by);
   const ps=.9+.12*Math.sin(G.tick*.18+b.id);
   c.fillStyle='rgba(255,210,77,.95)';c.strokeStyle='rgba(90,60,0,.6)';c.lineWidth=1.4;
@@ -875,7 +892,7 @@ function drawBld(c,b){
   c.restore();
  }
  if(pr<1){c.fillStyle='rgba(0,0,0,.55)';rr(c,sx-20,sy+6,40,5,2.5);c.fill();c.fillStyle='#ffd24d';rr(c,sx-19,sy+7,38*pr,3,1.5);c.fill();}
- if(b.sel||b.hp<b.mhp)drawHP(c,sx,sy-(k==='hq'?70:k==='guardtower'?64:k==='turbine'?96:46),b.hp/b.mhp); // v114: over the taller turbine, not through its blades
+ if(b.sel||b.hp<b.mhp)drawHP(c,sx,sy-(V3P?top3:k==='hq'?70:k==='guardtower'?64:k==='turbine'?96:46),b.hp/b.mhp); // v114: over the taller turbine, not through its blades
  if(b.sel&&b.t.prod&&b.p.human){const rx=isoX(b.rally.x,b.rally.y),ry=isoY(b.rally.x,b.rally.y);c.strokeStyle='rgba(255,236,110,.8)';c.lineWidth=2;c.beginPath();c.moveTo(rx,ry);c.lineTo(rx,ry-16);c.stroke();c.fillStyle='rgba(255,236,110,.8)';c.beginPath();c.moveTo(rx,ry-16);c.lineTo(rx+10,ry-12);c.lineTo(rx,ry-8);c.closePath();c.fill();}
 }
 
@@ -1837,8 +1854,9 @@ function propBody(c,p){
 /* ===================== WILDLIFE NESTS & CREATURES ===================== */
 function drawNest(c,ns){
  if(ns.dead)return; // v25: smashed dens leave only ground debris
+ if(V3P===2)return;
  const sx=isoX(ns.x,ns.y),sy=isoY(ns.x,ns.y);c.save();c.translate(sx,sy);
- if(ns._spr)c.drawImage(ns._spr.cv,-ns._spr.ax,-ns._spr.ay,ns._spr.w,ns._spr.h);
+ if(V3P);else if(ns._spr)c.drawImage(ns._spr.cv,-ns._spr.ax,-ns._spr.ay,ns._spr.w,ns._spr.h);
  else nestBody(c,ns);
  // a faint danger ring when the nest is roused
  if(ns.aggro){c.save();c.globalCompositeOperation='lighter';const pl=.3+Math.sin(G.tick*.2)*.15;c.strokeStyle=`rgba(255,80,40,${pl})`;c.lineWidth=2;c.beginPath();c.ellipse(0,4,ns.r*HW,ns.r*HH,0,0,7);c.stroke();c.restore();}
@@ -1915,10 +1933,11 @@ function nestBody(c,ns){
 }
 /* a single molded toy creature (ant or wasp) */
 function drawBug(c,cr){
- const sx=isoX(cr.x,cr.y),sy=isoY(cr.x,cr.y);
+ const q3=V3P?v3Pos(cr):cr,sx=isoX(q3.x,q3.y),sy=isoY(q3.x,q3.y);
  const fly=cr.t.fly,gz=fly?12:0;
  const ang=screenAng(cr.face);
  const ms=cr.species==='mouse'?4:cr.species==='roach'?2:1; // v37: bigger mouse (4x) & roach (2x) models — visual only; collision/targeting unchanged
+ if(!V3P){
  plShadow(c,sx,sy+(fly?2:1),(fly?7:8)*ms,(fly?3:4)*ms,fly?.2:.34);
  c.save();c.translate(sx,sy-gz);c.rotate(ang);if(ms!==1)c.scale(ms,ms);
  const hit=cr.flash>0;
@@ -2020,24 +2039,28 @@ function drawBug(c,cr){
  }
  if(hit){c.save();c.globalCompositeOperation='lighter';c.fillStyle='rgba(255,255,255,.5)';c.beginPath();c.arc(0,0,6,0,7);c.fill();c.restore();}
  c.restore();
+ }
  /* v100: a SELECTED creature wears the ring every other selected thing wears -
     same yellow, same dash, same march - sized off the species' own model scale
     so a Mouse gets a mouse-sized ring. Selecting a bug and seeing nothing on
     the field was the other half of "wildlife is not selectable": the panel
     throwing was why it never read, and this is why it never LOOKED selected. */
- if(cr.sel){c.save();c.strokeStyle='#ffec6e';c.lineWidth=2.2;c.setLineDash([4,3]);c.lineDashOffset=-G.tick*1.5;
+ if(cr.sel&&V3P!==2){c.save();c.strokeStyle='#ffec6e';c.lineWidth=2.2;c.setLineDash([4,3]);c.lineDashOffset=-G.tick*1.5;
   c.beginPath();c.ellipse(sx,sy-gz,10*ms,5*ms,0,0,7);c.stroke();c.restore();}
+ if(V3P===1)return;
  // tiny HP pip when hurt - or whenever it is selected, so the bar you came to read is there
- if(cr.hp<cr.mhp||cr.t.boss||cr.sel){const bw=cr.t.boss?26:14,bh=cr.t.boss?4:3,by=sy-gz-(cr.t.boss?18:9);c.fillStyle='rgba(0,0,0,.5)';rr(c,sx-bw/2,by,bw,bh,1.5);c.fill();c.fillStyle=cr.t.boss?'#ff3b3b':'#ff6e4d';rr(c,sx-bw/2+.6,by+.6,(bw-1.2)*clamp(cr.hp/cr.mhp,0,1),bh-1.4,1);c.fill();}
+ if(cr.hp<cr.mhp||cr.t.boss||cr.sel){const bw=cr.t.boss?26:14,bh=cr.t.boss?4:3,by=sy-gz-(cr.t.boss?18:9)*(V3P?1.9:1);c.fillStyle='rgba(0,0,0,.5)';rr(c,sx-bw/2,by,bw,bh,1.5);c.fill();c.fillStyle=cr.t.boss?'#ff3b3b':'#ff6e4d';rr(c,sx-bw/2+.6,by+.6,(bw-1.2)*clamp(cr.hp/cr.mhp,0,1),bh-1.4,1);c.fill();}
 }
 
 /* pulsing "actively mining" highlight */
 function drawMineFX(c,sx,sy,s,n){
  const pulse=1+Math.sin(G.tick*.32)*.18;
  c.save();
+ if(V3P!==2){ // v116: the rings lie on the ground, so the 3D view wants them under the pile
  c.strokeStyle='rgba(255,210,90,.95)';c.lineWidth=3;c.beginPath();c.ellipse(sx,sy+2,(s*1.5+6)*pulse,(s*.6+3)*pulse,0,0,7);c.stroke();
  c.strokeStyle='rgba(255,170,50,.5)';c.lineWidth=2;c.beginPath();c.ellipse(sx,sy+2,(s*1.5+12)*pulse,(s*.6+6)*pulse,0,0,7);c.stroke();
- for(let i=0;i<4;i++){const ph=(G.tick*.12+i*1.9+n.x)%1;const a=i*1.6+n.x;const px=sx+Math.cos(a)*s*.7,py=sy-ph*22,alpha=(1-ph)*.9;c.globalAlpha=alpha;c.fillStyle=i%2?'#ffd23f':'#ff8c42';c.beginPath();c.arc(px,py,1.8+(1-ph)*1.2,0,7);c.fill();}
+ }
+ if(V3P!==1)for(let i=0;i<4;i++){const ph=(G.tick*.12+i*1.9+n.x)%1;const a=i*1.6+n.x;const px=sx+Math.cos(a)*s*.7,py=sy-ph*22,alpha=(1-ph)*.9;c.globalAlpha=alpha;c.fillStyle=i%2?'#ffd23f':'#ff8c42';c.beginPath();c.arc(px,py,1.8+(1-ph)*1.2,0,7);c.fill();}
  c.globalAlpha=1;c.restore();
 }
 
@@ -2093,11 +2116,12 @@ function drawCrateGlow(c,cr){
 function drawNode(c,n){
  const sx=isoX(n.x,n.y),sy=isoY(n.x,n.y),f=clamp(n.amt/n.max,0,1);
  let mined=false;for(const u of G.units){if(u.mining&&u.node===n){mined=true;break}}
+ if(V3P===1){if(n.sel){c.save();c.strokeStyle='#ffec6e';c.lineWidth=2.2;c.setLineDash([4,3]);c.lineDashOffset=-G.tick*1.5;c.beginPath();c.ellipse(sx,sy,24,12,0,0,7);c.stroke();c.restore();}if(mined)drawMineFX(c,sx,sy,n.t==='plastic'&&!n.wreck?26:n.wreck?17:15,n);return;} // v116
  // lazy per-instance bake, refreshed when the amount crosses a fifth so piles
  // visibly shrink in molded steps; the shadow pass reads n._spr.sil
- if(SPR.done)bakeNode(n,f);
+ if(SPR.done&&!V3P)bakeNode(n,f);
  c.save();c.translate(sx,sy);
- if(n._spr)c.drawImage(n._spr.cv,-n._spr.ax,-n._spr.ay,n._spr.w,n._spr.h);
+ if(V3P);else if(n._spr)c.drawImage(n._spr.cv,-n._spr.ax,-n._spr.ay,n._spr.w,n._spr.h);
  else nodeBody(c,n,f);
  if(!n.wreck&&n.t!=='plastic'){ // live charge gauge stays continuous
   c.fillStyle='#101418';rr(c,9.5,-44,2.8,42,1.4);c.fill();
@@ -2120,7 +2144,7 @@ function drawNode(c,n){
   if(mined)drawMineFX(c,sx,sy,15,n);
  }
  if(n.sel){ // v40: selected resource pile - ring + floating amount readout
-  c.save();c.strokeStyle='#ffec6e';c.lineWidth=2.2;c.setLineDash([4,3]);c.lineDashOffset=-G.tick*1.5;c.beginPath();c.ellipse(sx,sy,15,7.5,0,0,7);c.stroke();c.setLineDash([]);
+  c.save();c.strokeStyle='#ffec6e';c.lineWidth=2.2;c.setLineDash([4,3]);c.lineDashOffset=-G.tick*1.5;if(!V3P){c.beginPath();c.ellipse(sx,sy,15,7.5,0,0,7);c.stroke();}c.setLineDash([]);
   const lbl=''+Math.ceil(n.amt), ly=sy-54;
   c.font='bold 12px sans-serif';c.textAlign='center';c.textBaseline='middle';
   const tw=c.measureText(lbl).width+12;

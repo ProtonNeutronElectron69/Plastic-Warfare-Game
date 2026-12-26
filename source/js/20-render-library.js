@@ -1544,7 +1544,8 @@ function bldFlag(c,col,px,py,dir,K,wv){
    (x,y), growing from r0 to r1 and fading, leaning with `wind` as it climbs.
    Deterministic off G.tick + seed, so two clients draw the same smoke. */
 function bldSmoke(c,x,y,n,seed,o){
- o=o||{};const per=o.per||80,rise=o.rise||20,wind=o.wind||0,r0=o.r0||1.5,r1=o.r1||4,a0=o.a0||.3,col=o.col||'150,146,142';
+ o=o||{};const T3=V3P&&o.col?o.col.split(',').map((q,i)=>Math.round(q*V3_NT[i])).join(','):0; // v116: chimney smoke sits in the 3D night too
+ const per=o.per||80,rise=o.rise||20,wind=o.wind||0,r0=o.r0||1.5,r1=o.r1||4,a0=o.a0||.3,col=T3||o.col||'150,146,142';
  for(let i=0;i<n;i++){
   const ph=((G.tick+seed*7+Math.floor(i*per/n))%per)/per;   // 0..1 of this puff's life
   const yy=y-ph*rise, xx=x+wind*ph*ph*7*(rise/20)+Math.sin(ph*6.28+i*1.7)*1.1*(r1/4); // v114: a taller column leans further and wanders wider, in proportion

@@ -688,17 +688,17 @@ function muzzle(x,y,z,ang,col,sc){G.parts.push({t:'mz',x,y,z,ang,col:col||'#ffe2
 /* impact sparks where a bullet lands */
 function sparks(x,y,z,col,n){for(let i=0;i<(n||5);i++){const a=Math.random()*6.28,v=2+Math.random()*4;G.parts.push({t:'sk',x,y,z:z||8,vx:dcos(a)*v,vy:dsin(a)*v*.5,vz:18+Math.random()*30,col:col||'#ffd23f',life:.18+Math.random()*.18})}}
 function paintMelt(x,y,col,size){
- const c=G.tctx,sx=isoX(x,y),sy=isoY(x,y),rnd=Math.random;
+ decalEach(c=>{const sx=isoX(x,y),sy=isoY(x,y),rnd=Math.random;
  c.save();c.globalAlpha=.92;
  for(let i=0;i<6;i++){const ox=(rnd()-.5)*size*1.3,oy=(rnd()-.5)*size*.65,r=size*(.4+rnd()*.5);
   const g=c.createRadialGradient(sx+ox-r*.3,sy+oy-r*.25,r*.1,sx+ox,sy+oy,r);
   g.addColorStop(0,shade(col,1.25));g.addColorStop(.6,col);g.addColorStop(1,shade(col,.62));
   c.fillStyle=g;c.beginPath();c.ellipse(sx+ox,sy+oy,r,r*.5,0,0,7);c.fill()}
  c.globalAlpha=.5;c.fillStyle='#fff';c.beginPath();c.ellipse(sx-size*.25,sy-size*.15,size*.3,size*.1,-.4,0,7);c.fill();
- c.restore();
+ c.restore();}); // v116: decalEach runs a painter for the flat terrain and again for the 3D one
 }
-function paintScorch(x,y,r){const c=G.tctx,sx=isoX(x,y),sy=isoY(x,y);c.save();c.globalAlpha=.4;const g=c.createRadialGradient(sx,sy,r*.1,sx,sy,r);g.addColorStop(0,'rgba(20,12,8,.9)');g.addColorStop(1,'rgba(20,12,8,0)');c.fillStyle=g;c.beginPath();c.ellipse(sx,sy,r,r*.5,0,0,7);c.fill();c.restore()}
-function paintBits(x,y,col,n){const c=G.tctx;c.save();for(let i=0;i<n;i++){const sx=isoX(x,y)+(Math.random()-.5)*22,sy=isoY(x,y)+(Math.random()-.5)*11;c.fillStyle=Math.random()<.8?col:shade(col,.7);c.translate(sx,sy);c.rotate(Math.random()*6.28);c.fillRect(-2,-1.2,4,2.4);c.setTransform(1,0,0,1,0,0)}c.restore()}
+function paintScorch(x,y,r){decalEach(c=>{const sx=isoX(x,y),sy=isoY(x,y);c.save();c.globalAlpha=.4;const g=c.createRadialGradient(sx,sy,r*.1,sx,sy,r);g.addColorStop(0,'rgba(20,12,8,.9)');g.addColorStop(1,'rgba(20,12,8,0)');c.fillStyle=g;c.beginPath();c.ellipse(sx,sy,r,r*.5,0,0,7);c.fill();c.restore()})}
+function paintBits(x,y,col,n){decalEach(c=>{for(let i=0;i<n;i++){const sx=isoX(x,y)+(Math.random()-.5)*22,sy=isoY(x,y)+(Math.random()-.5)*11;c.save();c.fillStyle=Math.random()<.8?col:shade(col,.7);c.translate(sx,sy);c.rotate(Math.random()*6.28);c.fillRect(-2,-1.2,4,2.4);c.restore()}})}
 /* --- THE HEAP A SOLD BUILDING LEAVES, ADDED AT v87.1 ---
    The fourth member of the decal family, and it exists because a sold building
    may not drop a resource NODE: selling already paid its owner in cash, and a
@@ -708,14 +708,14 @@ function paintBits(x,y,col,n){const c=G.tctx;c.save();for(let i=0;i<n;i++){const
    lives on the terrain canvas with the scorch marks, so nothing can path to it,
    mine it, select it or serialize it. */
 function paintPile(x,y,col,size){
- const c=G.tctx,sx=isoX(x,y),sy=isoY(x,y);
+ decalEach(c=>{const sx=isoX(x,y),sy=isoY(x,y);
  c.save();c.translate(sx,sy);
  c.globalAlpha=.3;c.fillStyle='#120e0a';c.beginPath();c.ellipse(0,0,size*1.2,size*.52,0,0,7);c.fill();c.globalAlpha=1;
  for(let i=0;i<9;i++){const a=i*1.5+x,ox=Math.cos(a)*size*.7,oy=Math.sin(a)*size*.28,r=size*(.3+.16*Math.sin(a*2));
   plSphere(c,i%3?col:shade(col,.72),ox,oy-r*.3,r,.62,false);}
  c.strokeStyle=shade(col,.5);c.lineWidth=2.2;c.lineCap='round';
  c.beginPath();c.moveTo(-size*.5,-1);c.lineTo(-size*.1,-size*.62);c.stroke();
- c.restore();
+ c.restore();});
  paintBits(x,y,col,6);
 }
 /* ---------------- FOG HELPERS ----------------

@@ -1,0 +1,7 @@
+{
+  "name": "plastic-warfare-three-bundle",
+  "private": true,
+  "description": "Builds source/js/25c-three.js, the part of three.js the 3D view uses. Run ./build.sh here only to change or update it.",
+  "dependencies": { "three": "0.188.0" },
+  "devDependencies": { "esbuild": "0.28.2", "@gltf-transform/cli": "4.5.1" }
+}
