@@ -68,6 +68,8 @@ desktop.ini
 node_modules/
 package-lock.json
 package.json
+# ...except the one that says which three.js the 3D view was built from (v116)
+!tools/three/package.json
 
 # Python import cache from the texture tools
-tools/__pycache__/
+__pycache__/

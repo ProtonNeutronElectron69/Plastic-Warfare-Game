@@ -40,9 +40,10 @@ const ASSET_MANIFEST={
     loader is concerned - bytes now, decode later, on demand. */
  img:{},
  snd:{},
- mus:{}
+ mus:{},
+ mdl:{}   // v116: the 3D models, three GLB files from 02g-mdl-data.js, read by 25d-view3d.js
 };
-const ASSETS={img:{},snd:{},mus:{}};
+const ASSETS={img:{},snd:{},mus:{},mdl:{}};
 let ASSETS_STATE='idle';        // idle -> loading -> ready. Client-local; never hashed.
 let ASSETS_FAILED=[];           // KEYS that did not arrive (keys, not urls: a data: url is half a megabyte)
 let _assetsP=null;
@@ -56,6 +57,7 @@ function assetsLoad(){
  for(const k in ASSET_MANIFEST.img)jobs.push(_assetImg(k,ASSET_MANIFEST.img[k]));
  for(const k in ASSET_MANIFEST.snd)jobs.push(_assetSnd(k,ASSET_MANIFEST.snd[k]));
  for(const k in ASSET_MANIFEST.mus)jobs.push(_assetSnd(k,ASSET_MANIFEST.mus[k],ASSETS.mus));
+ for(const k in ASSET_MANIFEST.mdl)jobs.push(_assetSnd(k,ASSET_MANIFEST.mdl[k],ASSETS.mdl)); // v116: bytes too, parsed later by v3Setup
  _assetsP=Promise.all(jobs).then(()=>{
   ASSETS_STATE='ready';
   /* headless cannot load images (no Image constructor - and Node's global

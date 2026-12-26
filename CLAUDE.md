@@ -6,7 +6,7 @@ every session, so anything here is paid for every time.
 **Where everything else is:**
 
 - **[`HISTORY.md`](HISTORY.md)** holds the finished record: the release ledger, one
-  chapter per release (v114 down to v89, newest first), roadmaps 2 and 3, and the
+  chapter per release (v116 down to v89, newest first), roadmaps 2 and 3, and the
   older balance tables. Do not read it front to back. Use the table in "Before you
   touch a subsystem" below to find the chapter you need, and read that one.
 - **[`harness/README.md`](harness/README.md)** is the full evidence behind each
@@ -19,17 +19,19 @@ I build", that is the section.
 ## The shape of the project
 
 The game is **assembled from `source/`** into one file, `plastic-warfare.html`
-(~8.7MB), by `./build.sh` at the repo root. Everything — simulation, rendering,
+(~12.4MB), by `./build.sh` at the repo root. Everything — simulation, rendering,
 audio, UI, netcode — is still one `<script>` block in the shipped file; it is
-written as 37 files listed in `source/order.txt`. There are no dependencies.
+written as 40 files listed in `source/order.txt`. Nothing is downloaded at play
+time; the one piece of third-party code, three.js, is bundled in (v116).
 The recorded sound set (25 voices in 35 mp3 takes, `assets/snd/`, since v92 —
 the voices that repeat fastest carry alternates, which is why takes outnumber
 voices), the full sprite texture set (218 WebP files, `assets/img/`, since v95)
 and their normal maps (218 more, `assets/nrm/`, since v96) all ride inside the
 script as base64 — the
-double-clicked file stays self-contained. **Four music tracks (`assets/mus/`,
-since v104)** ride the same way. `tools/embed_snd.py`, `tools/embed_mus.py` and
-`tools/embed_img.py` pack them; the suite asserts the committed files and the
+double-clicked file stays self-contained. **The 3D models (`assets/mdl/`,
+three GLB files, since v116)** and **four music tracks (`assets/mus/`,
+since v104)** ride the same way. `tools/embed_snd.py`, `tools/embed_mus.py`,
+`tools/embed_img.py` and `tools/embed_mdl.py` pack them; the suite asserts the committed files and the
 embedded copies stay byte-identical.
 
 **That order is load-bearing.** Read the header of `source/order.txt` before
@@ -51,15 +53,18 @@ straight in a browser.
 The owner has **no coding experience**. Explain things in plain language. Do not
 lead with implementation detail unless asked.
 
-## Where the game stands (v114)
+## Where the game stands (v116)
 
-The game is at **v114**. Roadmaps 1 to 3 are complete, every release has shipped as
+The game is at **v116**. (v115 is the computer-opponent pass; check the ledger for
+whether it has landed.) Roadmaps 1 to 3 are complete, every release has shipped as
 its own PR and merged, and **nothing is in flight**, so a fresh session starts from
 `origin/main` with no handover state to reconstruct. The one-line-per-release ledger
 is at the top of `HISTORY.md`.
 
 **Known open fronts:**
 
+- **3D for the other six maps.** Only the Backyard has the v116 look. The owner
+  judges it before any other map changes, so do not start one unasked.
 - **The two Roadmap 4 items** below: the infantry barks and a fifth army.
 - `T26.C`'s air-value question is still open, and is untouched by any of it.
 
@@ -67,7 +72,7 @@ is at the top of `HISTORY.md`.
 
 ```sh
 cd harness && ./build.sh && ./triage.sh     # ~30s: proves the tree is sound
-QUIET=1 ./seg.sh all                        # ~400s: 7,097 checks, expect 0 failures
+QUIET=1 ./seg.sh all                        # ~400s: 7,154 checks, expect 0 failures
 ```
 
 **One known flake, and it is not yours.** `T43.M` fails roughly one run in four,
@@ -108,7 +113,7 @@ a doc comment edited after the last build is enough to fail `--check`.
 
 ```sh
 ./triage.sh              # ~25s: "did the simulation move, and which tails care?"
-QUIET=1 ./seg.sh all     # full suite in parallel, ~400s. 7,097 checks at v114.
+QUIET=1 ./seg.sh all     # full suite in parallel, ~400s. 7,154 checks at v116.
 QUIET=1 ./seg.sh 1       # or a single segment: 1, 2a, 2b, 2c, 3
 python3 verify_v58.py    # 32 extra source-text checks, not part of seg.sh
 ```
@@ -397,7 +402,8 @@ Every row is a place where a past release paid for a lesson. Read the named
 | Floors and ground painting | v108, v107.2, v107.3 |
 | Lighting, glow, anything drawn at night | v114, v109, v101, Roadmap 3 (v96) |
 | Sprites, textures, the renderer | Roadmap 3, plus the traps just below |
-| Building animations, smoke, flags | v114, v111 |
+| The 3D look, models, anything drawn in the Backyard | v116 |
+| Building animations, smoke, flags | v116, v114, v111 |
 | Music | v104 (all four passes) |
 | Sound effects, unit voices | Roadmap 3 (v92, v92.1), v98 |
 | How bots give orders | v99 |
@@ -420,6 +426,16 @@ than that is a regression.
 
 **Standing traps for the renderer and the art:**
 
+- **There are two looks (v116), and a drawing change usually has to be made in
+  both.** `25d-view3d.js` draws the Backyard in 3D; every other map, and any
+  computer without a graphics card, uses the classic painters. `V3P` tells a
+  painter which half is wanted: 0 everything, 1 what lies on the ground under the
+  model, 2 what floats over it. Put a new ring in the first half and a new badge in
+  the second. A headless or cloud browser gets the CLASSIC look unless the
+  address ends in `#force3d`, so a Backyard screenshot without it proves nothing.
+- **The 3D view reads `G` and must never write it** (`u.tvis` is the one cosmetic
+  exception). A new unit, building or creature needs a model: T100.A fails until
+  `tools/models/` has one (its README is the how-to) and `V3_U` / `V3_B` a row.
 - **A canvas is a replaced element.** `inset:0` positions it but never
   stretches it — a device-pixel canvas needs an explicit CSS size (`glSize`
   owns the GL canvas's), and assigning `style.cssText` after setting it wipes
@@ -448,7 +464,7 @@ than that is a regression.
   that could be freed, and v110 spent it. Since v110 the letter is DECLARED on
   the row (`hk` on `B`/`U`/`UPGRADES`, derived for `RESEARCH`), so a new row must
   declare one and T95.A fails until it does.
-- **A new unit or building now also fails T71.A** until the texture pipeline is
+- **A new unit or building now also fails T100.A (no 3D model) and T71.A** until the texture pipeline is
   re-run — the conscious step a textured game demands (see the traps
   above).
 

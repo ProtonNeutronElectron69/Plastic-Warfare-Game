@@ -281,4 +281,5 @@ applyHelpTune(); // v43: fill the help panel's tuning slots from the constants
    v95: one thing does wait on it - if the sprite bake ran before the textures
    arrived (the field manual can bake from this very menu), re-bake once. */
 assetsLoad().then(rebakeIfAssetsLate);
+assetsLoad().then(()=>{setTimeout(v3Boot,60)}); // v116: the 3D look gets ready behind the menu; until it has, or if it cannot, the classic look plays
 requestAnimationFrame(frame);

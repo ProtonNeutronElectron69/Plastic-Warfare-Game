@@ -10,7 +10,7 @@ chapter is under the same version in `harness/README.md`.
 **Read each chapter as of its own release.** Check counts, "the suite is N now" and
 "the pair in the tree" were true when written; `CLAUDE.md` has today's.
 
-**Order:** the ledger, then one chapter per release newest first (v114 to v89), the
+**Order:** the ledger, then one chapter per release newest first (v116 to v89), the
 older balance baselines, then roadmaps 3 and 2. A new release adds a ledger row and a
 chapter at the top of the release chapters.
 
@@ -36,6 +36,53 @@ first. Since then:
 | v112 | owner pass | the invite handshake says what went wrong instead of hanging: measured with two real browsers first (a slow reply was never the failure), a longer wait for a public address, "Wi‑Fi only" and "Couldn't reach" in plain words, no relay by instruction |
 | **v113** | **item 3 in part, item 7** | the balance pass, measured with the doctrine held still: the two defensive doctrines were starving (an outpost three minutes late), Blue was fielding an army of signals men, Gray's trucks paid its speed tax. The owner reviewed the measured draft and chose the levers: Green's discount 8% → 5%, Blue's hull kept at −10%, the Runner as support at two per ten fighters, the exclusive-unit quota kept for every army |
 | v114 | owner pass | four graphical upgrades to v111's building animations: the Guard Tower's beam is three times as long and a real hole in the night (the ground inside it keeps its daylight; what a unit can SEE is untouched), the Barracks, Garage and Foundry smoke in earnest and the two shops run continuously, every flag is 1.45× with a dark edge, Blue's turbine is 50% taller with 75% longer blades (one texture re-rendered) |
+| **v116** | owner pass | the Backyard in 3D: every unit, building, creature and yard object as a real moulded model under one real light, with the classic look kept whole underneath as the fallback and as a switch. The other six maps wait for the owner's verdict (v115 is the computer-opponent pass, worked in parallel) |
+
+## v116 — the Backyard in 3D (not part of a roadmap)
+
+The owner, on 2026-12-25: the maps and decorations "always looked too flat and
+out of place", the units "looked to be made of too few simple shapes", none of it
+felt "plastic-y" enough. A working sample came first, the owner played it (111 to
+144 frames a second on their 144Hz screen) and chose full 3D, Backyard first.
+`tail_v116.js` (T100, 57 checks; the suite is 7,154). Full evidence in the v116
+section of `harness/README.md`. **No trail moved and no repin was due.**
+
+- **Why it looked flat, and why another texture pass could not fix it.** Vehicles
+  were drawn from straight above and spun, buildings from the corner, props from
+  the front: three cameras in one picture, and no light they all shared. Five art
+  releases had each made the drawings better drawings.
+- **What it is now.** `25d-view3d.js` draws the match with moulded models
+  (`tools/models/`, made by script in Blender), a real sun that casts real
+  shadows, over a hundred thousand tufts of grass, water, and small lights for gunfire,
+  fires, windows and the Guard Tower. The camera is EXACTLY the flat game's, so
+  the mouse, the fog and every overlay land where they did.
+- **The v91 rule, applied to a whole view.** `v3Frame` answers null and the
+  classic look plays, untouched, for: no graphics card, `#no3d`, a lost context,
+  any exception, the player's switch (behind the speaker button), and every map
+  not in `V3_MAPS`. One unit or building without a model falls back on its own.
+- **The painters were split, not copied.** `V3P` asks `drawUnit`, `drawBld` and
+  the rest for only the ground half (rings) or only the floating half (bars,
+  smoke, badges). `bandItems` was lifted out of `renderCore` so both looks ask one
+  function what the player may see.
+- **The night tint is retired there.** The 3D look has a real dusk, moon and
+  dawn, so v114's beam-shaped hole in the tint is a real searchlight instead.
+
+Three things worth carrying forward:
+
+- **THE PROOF THAT A VIEW IS ONLY A VIEW IS TWO HASH TRAILS.** The same match was
+  run twice in a real browser, once drawn in 3D and once not drawn, and hashed
+  every 300 ticks, in all four modes. Identical. No source-text lint can say that.
+- **A MODEL HIDES WHAT WAS PAINTED UNDER A SPRITE.** The Choktaw's paint mark and
+  the mining rings were both on the wrong side of the body the first time, and
+  both passed everything (rule 7). Ask of each overlay whether it lies on the
+  ground or floats, and test at tank size, not rifleman size.
+- **THE CAMERA SEES TWO SIDES.** Eleven buildings were modelled with their doors
+  on the side nobody will ever look at. `mir()` in `tools/models/buildings.py`
+  turns them round.
+
+**Still the old drawings, on purpose:** the portraits, the build-menu tiles, the
+Field Manual, the menu parade, the placement outline and what falls from the sky
+under a parachute.
 
 ## v114 — four graphical upgrades to the building animations (not part of a roadmap)
 

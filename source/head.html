@@ -134,7 +134,7 @@ canvas{display:block}
 .apRow>span{width:64px;flex:none}
 .apRow>b{width:48px;text-align:right;font-variant-numeric:tabular-nums;font-weight:bold}
 .apRow input[type=range]{flex:1;accent-color:#8dc06f;cursor:pointer;min-width:110px}
-#apMute{width:100%;font-size:15px;padding:5px 10px}
+#apMute,#apView{width:100%;font-size:15px;padding:5px 10px}
 .dotS{width:20px;height:20px;border-radius:50%;box-shadow:inset -2px -3px 3px rgba(0,0,0,.4),inset 2px 2px 3px rgba(255,255,255,.5)}
 .res{font-weight:bold}
 .res.p{color:#ffb95e}.res.e{color:#7fe3ff}
@@ -530,7 +530,7 @@ canvas{display:block}
     <div class="res" style="color:#cfe6b8">🪖 <span id="popN">0</span>/<span id="popC">10</span></div>
     <div id="modeinfo"></div>
     <div class="spacer"></div>
-    <button class="tbtn" id="muteBtn" title="Audio (mute and volume)">🔊</button>
+    <button class="tbtn" id="muteBtn" title="Sound and picture (mute, volume, 3D or classic look)">🔊</button>
     <div id="audioPanel" hidden>
      <div class="apRow"><button class="tbtn apMute" id="apMute">🔊 Sound on</button></div>
      <label class="apRow"><span>Music</span>
@@ -539,6 +539,7 @@ canvas{display:block}
      <label class="apRow"><span>Effects</span>
       <input type="range" id="apSfx" min="0" max="150" step="5" value="100">
       <b id="apSfxN">100%</b></label>
+     <div class="apRow"><button class="tbtn apMute" id="apView" title="Switch between the 3D look and the classic drawn look">🎨 Look: 3D</button></div>
     </div>
     <button class="tbtn" id="pauseBtn">⏸ Pause</button>
     <button class="tbtn" id="helpBtn">? Help</button>

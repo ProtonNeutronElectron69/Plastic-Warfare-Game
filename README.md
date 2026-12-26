@@ -73,23 +73,24 @@ playing against another person.
 | Path | What it is |
 |---|---|
 | `plastic-warfare.html` | **The game.** This is the whole thing — open it to play. |
-| `source/` | The same game as 37 readable files; `./build.sh` assembles them into the file above. |
+| `source/` | The same game as 40 readable files; `./build.sh` assembles them into the file above. |
 | `assets/snd/` | The sound effects as playable mp3 files — they also ride inside the game file, so it stays self-contained. |
 | `assets/mus/` | The four soundtrack tracks as playable mp3 files, plus the loop points — they ride inside the game file too. |
 | `assets/img/` | The sprite textures as viewable webp images — same deal: they also ride inside the game file. |
 | `assets/nrm/` | The textures' normal maps — the per-pixel surface directions the lighting uses. |
+| `assets/mdl/` | The 3D models of every toy — these ride inside the game file too. |
 | `harness/` | The automated test suite: around 100 test files that play the game headlessly and check nothing broke. |
 | `CLAUDE.md` | The short guide a new working session reads first. |
 | `HISTORY.md` | The finished releases, one chapter each: what changed, why, and what was learned. |
 | `harness/README.md` | The full development record — the design decisions, the balance measurements, and the traps learned at every version. |
-| `tools/` | The offline pipelines that make the art and sound: the sound renderer, the music loop-cutter and packer, and the four steps that turn the game's own painters into textures and normal maps. |
+| `tools/` | The offline pipelines that make the art and sound: the sound renderer, the music loop-cutter and packer, and the four steps that turn the game's own painters into textures and normal maps; since v116, the scripts that build the 3D models and the 3D engine they are drawn with. |
 
 ### A note on the test suite
 
 This project has an unusually thorough safety net for a game of its size. The
 harness runs the real game code with the graphics stripped out, simulating
 thousands of turns of play across every map, mode and difficulty, and checks
-that the results come out identical every time. As of v114 it makes **7,097
+that the results come out identical every time. As of v116 it makes **7,154
 individual checks** across its five segments.
 
 That is what makes it safe to keep changing the game: if a change breaks
@@ -119,7 +120,22 @@ and there is no way to edit the wrong copy by accident.
 
 ## Version history
 
-The game is at **version 114**.
+The game is at **version 116**.
+
+**v116 — the Backyard is a real place now.** Everything in Backyard Brawl is a
+solid 3D toy instead of a flat drawing: every soldier, tank and helicopter, every
+building, the gnome, the garden hose, the paddling pool, even the ants. One sun
+lights all of it, so everything casts a proper shadow and the plastic shines.
+Soldiers hop along the way a hand would move them and topple over when they are
+hit. Tanks press tracks into the grass, buildings rise out of the ground as they
+are built and burn when they are nearly gone, and at night the windows light up
+and the Guard Tower's searchlight sweeps the lawn. How a match plays has not
+changed at all. The other six maps keep their old look for now. If your computer
+cannot manage 3D the game simply shows the classic look, and you can switch
+between the two yourself with the button behind the 🔊 speaker. The download is
+bigger, 12.4 MB instead of 8.7, because all of those models live inside the one
+file. (Version 115, an overhaul of the computer players, is being worked on
+separately.)
 
 **v114 — the buildings put on a show.** Four visual upgrades, all asked for
 after playing v113. The Guard Tower's spotlight is three times as long and now

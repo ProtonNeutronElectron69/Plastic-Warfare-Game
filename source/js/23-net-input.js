@@ -396,7 +396,7 @@ function audioPanelOpen(v){
  const p=document.getElementById('audioPanel');if(!p)return;
  if(v)ac(); // the sliders should bite on the gesture that opened the panel
  p.hidden=!v;
- if(v)audioSyncUI();
+ if(v){audioSyncUI();v3SyncUI();}
 }
 function audioPanelToggle(){
  const p=document.getElementById('audioPanel');
@@ -412,6 +412,8 @@ function audioSlide(which,el){
  if(mb)mb.onclick=audioPanelToggle;
  const am=document.getElementById('apMute');
  if(am)am.onclick=audioToggleMute;
+ const av=document.getElementById('apView');
+ if(av)av.onclick=v3Toggle; // v116: the look switch lives in the same panel
  const mv=document.getElementById('apMus');
  if(mv)mv.oninput=function(){audioSlide('mus',this)};
  const sv=document.getElementById('apSfx');

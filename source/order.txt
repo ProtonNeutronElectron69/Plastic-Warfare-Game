@@ -19,6 +19,7 @@
 02d-img-data.js
 02e-nrm-data.js
 02f-mus-data.js
+02g-mdl-data.js
 03-audio.js
 03b-music.js
 04-tables.js
@@ -45,6 +46,8 @@
 24-render.js
 25-post-processing.js
 25b-webgl.js
+25c-three.js
+25d-view3d.js
 26-frame.js
 27-field-manual.js
 28-menu-backdrop.js

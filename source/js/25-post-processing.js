@@ -142,6 +142,25 @@ function drawOrderPlans(c){
  }
  c.restore();
 }
+/* v116: everything that stands on the board this frame, nearest last, by the
+   rules of what this player may see. Lifted out of renderCore unchanged so the
+   3D view (25d-view3d.js) asks the same question of the same code: two copies of
+   a fog rule is one more than is safe. */
+function bandItems(inView){
+ const items=[];
+ for(const p of G.map.props)if(inView(p.x,p.y))items.push([p.x+p.y,0,p,'prop']);
+ (G.map.nests||[]).forEach((ns,i)=>{if(!inView(ns.x,ns.y))return;const f=fogAt(ns.x,ns.y);if(f===2)items.push([ns.x+ns.y,0,ns,'nest']);else if(f===1&&G.ghost&&G.ghost.nests[i])items.push([ns.x+ns.y,0,G.ghost.nests[i],'nest'])}); // v26: last-seen ghosts
+ G.map.nodes.forEach((n,i)=>{if(!inView(n.x,n.y))return;const f=fogAt(n.x,n.y);if(f===2)items.push([n.x+n.y,0,n,'node']);else if(f===1&&G.ghost&&G.ghost.nodes[i])items.push([n.x+n.y,0,G.ghost.nodes[i],'node'])});
+ if(G.ghost)for(const g of (G.ghost.goneNodes||[]))if(fogAt(g.x,g.y)===1&&inView(g.x,g.y))items.push([g.x+g.y,0,g,'node']); // v30.1: piles mined out under fog linger until re-scouted
+ for(const b of G.blds)if(visibleToHuman(b)&&inView(b.x,b.y))items.push([b.x+b.y,1,b,'bld']);
+ if(G.ghost)for(const g of G.ghost.blds.values())if(fogAt(g.x,g.y)===1&&inView(g.x,g.y))items.push([g.x+g.y,1,g,'bld']); // v26: last-seen building ghosts
+ for(const u of G.units)if(!u.garrisoned&&visibleToHuman(u)&&inView(u.x,u.y))items.push([u.x+u.y+(u.t.fly?500:0),2,u,'unit']);
+ for(const cr of (G.neutrals||[]))if(inView(cr.x,cr.y)&&G.fog[Math.floor(cr.y)*G.map.N+Math.floor(cr.x)]===2)items.push([cr.x+cr.y+(cr.t.fly?500:0),2,cr,'bug']);
+ for(const cr of (G.crates||[]))if(inView(cr.x,cr.y)&&fogAt(cr.x,cr.y)===2)items.push([cr.x+cr.y,0,cr,'crate']);
+ if(G.mode==='ctf')for(const f of G.flags)if(!f.carrier&&!f.home)items.push([f.x+f.y,3,f,'flag']);
+ items.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ return items;
+}
 function renderCore(){
  ensurePost();
  const c=(worldCv?wctx:vc);
@@ -162,14 +181,15 @@ function renderCore(){
  // everything in the world is drawn in a single scaled+translated space
  c.setTransform(z,0,0,z,-cx*z,-cy*z);c.imageSmoothingEnabled=true;
  NIGHT_CONES.length=0; // v114: this frame's spotlight beams, recorded by bldLive as the band draws, spent by the tint pass below
- c.drawImage(G.terr,0,0);
+ const v3=v3Frame(c,cx,cy,z); // v116: the 3D look has drawn the ground, the light and every model by now, or answers null
+ if(!v3)c.drawImage(G.terr,0,0);
  /* v109: the floor catches the frame's lights - explosions, burning ground,
     muzzle flashes, flame - laid straight onto the terrain before anything
     stands on it, on EVERY renderer (the band's per-pixel pass is GL-only; the
     2d fallback gets the same discs). Collected into a private list so the
     fallback, which has no GLB, never touches it; the lit path collects again
     below into GLB.lights, which is what the shader reads. */
- groundGlow(c,bandLightsCollect(cx,cy,z,[]));
+ if(!v3)groundGlow(c,bandLightsCollect(cx,cy,z,[]));
  c.save();
  // ---- ground-plane FX (drawn on the deck, beneath all sprites) ----
  for(const p of G.parts){
@@ -223,23 +243,14 @@ function renderCore(){
   if(!u.t.heal||u.garrisoned||!visibleToHuman(u))continue;
   drawHealRadius(c,u);
  }
- if(G.mode==='ctf')for(const f of G.flags)drawStand(c,f);
- if(G.mode==='surv'&&G.surv)drawDefendFlag(c); // v33
+ if(G.mode==='ctf'&&!v3)for(const f of G.flags)drawStand(c,f);
+ if(G.mode==='surv'&&G.surv&&!v3)drawDefendFlag(c); // v33
  if(G.mode==='koth')drawHill(c);
  // event ping rings (expanding, fading) on the field
  drawOrderPlans(c); // v29: waypoint / patrol overlay for the selected units
  for(const pg of G.pings){const f=clamp(pg.t/4,0,1),r=8+f*46;c.save();c.globalAlpha=(1-f)*0.8;c.strokeStyle=pg.col;c.lineWidth=2.6;c.beginPath();c.ellipse(isoX(pg.x,pg.y),isoY(pg.x,pg.y),r,r*.5,0,0,7);c.stroke();c.restore();}
  const vw=view.width/z,vh=view.height/z;
  const inView=(x,y)=>{const sx=isoX(x,y)-cx,sy=isoY(x,y)-cy;return sx>-150&&sx<vw+150&&sy>-170&&sy<vh+130};
- const items=[];
- for(const p of G.map.props)if(inView(p.x,p.y))items.push([p.x+p.y,0,p,'prop']);
- (G.map.nests||[]).forEach((ns,i)=>{if(!inView(ns.x,ns.y))return;const f=fogAt(ns.x,ns.y);if(f===2)items.push([ns.x+ns.y,0,ns,'nest']);else if(f===1&&G.ghost&&G.ghost.nests[i])items.push([ns.x+ns.y,0,G.ghost.nests[i],'nest'])}); // v26: last-seen ghosts
- G.map.nodes.forEach((n,i)=>{if(!inView(n.x,n.y))return;const f=fogAt(n.x,n.y);if(f===2)items.push([n.x+n.y,0,n,'node']);else if(f===1&&G.ghost&&G.ghost.nodes[i])items.push([n.x+n.y,0,G.ghost.nodes[i],'node'])});
- if(G.ghost)for(const g of (G.ghost.goneNodes||[]))if(fogAt(g.x,g.y)===1&&inView(g.x,g.y))items.push([g.x+g.y,0,g,'node']); // v30.1: piles mined out under fog linger until re-scouted
- for(const b of G.blds)if(visibleToHuman(b)&&inView(b.x,b.y))items.push([b.x+b.y,1,b,'bld']);
- if(G.ghost)for(const g of G.ghost.blds.values())if(fogAt(g.x,g.y)===1&&inView(g.x,g.y))items.push([g.x+g.y,1,g,'bld']); // v26: last-seen building ghosts
- for(const u of G.units)if(!u.garrisoned&&visibleToHuman(u)&&inView(u.x,u.y))items.push([u.x+u.y+(u.t.fly?500:0),2,u,'unit']);
- for(const cr of (G.neutrals||[]))if(inView(cr.x,cr.y)&&G.fog[Math.floor(cr.y)*G.map.N+Math.floor(cr.x)]===2)items.push([cr.x+cr.y+(cr.t.fly?500:0),2,cr,'bug']);
  /* v86: the supply crates, on the ground layer with the nodes and only where the
     player currently SEES them - a crate under fog is not drawn, and unlike a
     resource pile it leaves no last-seen ghost, because it is a thing that can be
@@ -258,9 +269,7 @@ function renderCore(){
  if(G.human&&G.crates)for(const cr of G.crates){
   if(cr.pi===G.human.i&&inView(cr.x,cr.y)&&fogAt(cr.x,cr.y)===2)drawCrateGlow(c,cr);
  }
- for(const cr of (G.crates||[]))if(inView(cr.x,cr.y)&&fogAt(cr.x,cr.y)===2)items.push([cr.x+cr.y,0,cr,'crate']);
- if(G.mode==='ctf')for(const f of G.flags)if(!f.carrier&&!f.home)items.push([f.x+f.y,3,f,'flag']);
- items.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ const items=v3||bandItems(inView);
  /* v94, roadmap 3 phase 3 second cut: THE SPRITE BAND - every depth-sorted
     shadow and entity - draws on its OWN transparent canvas, under the same
     camera transform (shake included: cx/cy are the frame's, not G.cam's).
@@ -273,6 +282,8 @@ function renderCore(){
     the v94 record. Everything drawn AFTER the merge (projectiles, particles,
     strikes, fog) keeps exact additive semantics against the whole scene. */
  const bc=spctx||c;
+ if(v3)v3Band(c,v3);
+ else{
  if(spctx){
   spctx.setTransform(1,0,0,1,0,0);spctx.clearRect(0,0,view.width,view.height);
   spctx.setTransform(z,0,0,z,-cx*z,-cy*z);spctx.imageSmoothingEnabled=true;
@@ -297,6 +308,7 @@ function renderCore(){
  for(const it of items)drawItemShadow(bc,it);
  for(const it of items){if(it[3]==='prop')drawProp(bc,it[2]);else if(it[3]==='nest')drawNest(bc,it[2]);else if(it[3]==='node')drawNode(bc,it[2]);else if(it[3]==='crate')drawCrate(bc,it[2]);else if(it[3]==='bld')drawBld(bc,it[2]);else if(it[3]==='unit')drawUnit(bc,it[2]);else if(it[3]==='bug')drawBug(bc,it[2]);else drawLooseFlag(bc,it[2]);}
  if(spctx){NCTX=null;c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(bandPresent(),0,0);c.restore();}
+ }
  for(const p of G.projs){
   if(fogAt(p.x,p.y)!==2)continue; // v26: no live munitions visible through fog
   const sx=isoX(p.x,p.y),sy=isoY(p.x,p.y),hy=sy-p.z;
@@ -369,7 +381,7 @@ function renderCore(){
   else if(p.t==='db'){
    // chunky tumbling plastic shard with a lit face and a shaded face — reads 3D
    const sx=isoX(p.x,p.y),sy=isoY(p.x,p.y)-p.z;const al=clamp(p.life*1.8,0,1);
-   const b=hx2rgb(p.col),lt=mixc(b,WHITE,.4),dk=mixc(b,AMB,.55);
+   const q=hx2rgb(p.col),b={r:q.r*V3_NT[0],g:q.g*V3_NT[1],b:q.b*V3_NT[2]},lt=mixc(b,{r:255*V3_NT[0],g:255*V3_NT[1],b:255*V3_NT[2]},.4),dk=mixc(b,AMB,.55);
    // tiny ground shadow under it
    const gsy=isoY(p.x,p.y),gsh=clamp(1-p.z/60,.15,.7);
    c.globalAlpha=al*.4*gsh;c.fillStyle='#0e160c';c.beginPath();c.ellipse(sx,gsy,p.w*.9,p.w*.45,0,0,7);c.fill();
@@ -392,16 +404,16 @@ function renderCore(){
    // billowing smoke: layered turbulent puffs, lit from above, drifting & growing
    const sx=isoX(p.x,p.y),sy=isoY(p.x,p.y)-p.z;const lf=p.life/(p.life+ (1-p.life)); // not used
    const age=clamp(1-p.life/2.4,0,1);
-   const base=p.col?hx2rgb(p.col):{r:96,g:96,b:96};
+   const b0=p.col?hx2rgb(p.col):{r:96,g:96,b:96},base={r:b0.r*V3_NT[0],g:b0.g*V3_NT[1],b:b0.b*V3_NT[2]}; // v116: V3_NT is [1,1,1] on the classic look
    // smoke lightens as it thins/ages
-   const tint=mixc(base,{r:150,g:150,b:150},age*.5);
+   const tint=mixc(base,{r:150*V3_NT[0],g:150*V3_NT[1],b:150*V3_NT[2]},age*.5);
    const al=clamp(p.life*.34,0,.42)*(1-age*.3);
    const s=p.seed||0,r=p.r;
    c.save();c.globalAlpha=al;
    // three offset lobes give a cauliflower silhouette
    const lobes=[[0,0,1],[Math.cos(s)*r*.5,Math.sin(s)*r*.35-r*.2,.7],[Math.cos(s+2)*r*.4,Math.sin(s+2)*r*.3-r*.1,.6]];
    for(const lo of lobes){const lr=r*lo[2];const g=c.createRadialGradient(sx+lo[0]-lr*.3,sy+lo[1]-lr*.3,1,sx+lo[0],sy+lo[1],lr);
-    g.addColorStop(0,rgb(Math.min(255,tint.r+30),Math.min(255,tint.g+30),Math.min(255,tint.b+30)));
+    g.addColorStop(0,rgb(Math.min(255,tint.r+30*V3_NT[0]),Math.min(255,tint.g+30*V3_NT[1]),Math.min(255,tint.b+30*V3_NT[2])));
     g.addColorStop(.6,rgb(tint.r,tint.g,tint.b));
     g.addColorStop(1,'rgba('+(tint.r|0)+','+(tint.g|0)+','+(tint.b|0)+',0)');
     c.fillStyle=g;c.beginPath();c.arc(sx+lo[0],sy+lo[1],lr,0,7);c.fill();}
@@ -487,7 +499,7 @@ function renderCore(){
     at full brightness on purpose - the night darkens the battlefield, not the
     controls. globalAlpha under 'multiply' mixes toward dst*tint, so tintA is
     "how far into this phase's light", and the day row's 0 is the identity. */
- const ph101=dayPhase();
+ const ph101=v3?DAY_PHASES[0]:dayPhase(); // v116: the 3D look has a real sun and moon, so nothing is left for the tint to do
  if(ph101.tintA>0){c.save();c.globalCompositeOperation='multiply';c.globalAlpha=ph101.tintA;c.fillStyle=ph101.tint;
   /* v114: a frame with spotlight beams multiplies by nightMask - the same tint
      as an opaque sheet with each recorded cone erased through a fall-off - so

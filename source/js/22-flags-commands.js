@@ -21,7 +21,8 @@ function drawStand(c,f){
 }
 function drawLooseFlag(c,f){
  const sx=isoX(f.x,f.y),sy=isoY(f.x,f.y),col=FAC[f.owner.fac].color,pulse=8+Math.sin(G.tick*.18)*3;
- c.strokeStyle=col;c.lineWidth=2;c.globalAlpha=.7;c.beginPath();c.ellipse(sx,sy,pulse+6,(pulse+6)*.5,0,0,7);c.stroke();c.globalAlpha=1;
+ c.strokeStyle=col;c.lineWidth=2;c.globalAlpha=.7;c.beginPath();c.ellipse(sx,sy,pulse+6,(pulse+6)*.5,0,0,7);if(V3P!==2)c.stroke();c.globalAlpha=1;
+ if(V3P)return; // v116: the 3D view has its own flag
  c.save();c.translate(sx,sy);c.rotate(-.5);plLimb(c,'#cfd4da',0,0,0,-26,2.6);c.fillStyle=col;c.beginPath();c.moveTo(0,-26);c.lineTo(16,-21);c.lineTo(0,-15);c.closePath();c.fill();c.restore();
 }
 

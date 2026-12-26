@@ -1,4 +1,4 @@
-# Plastic Warfare headless test harness (updated at v114)
+# Plastic Warfare headless test harness (updated at v116)
 
 This is the development record: every release, what it was told to build, what it
 actually cost, and the traps learned. If you are new to the project, read
@@ -7,12 +7,12 @@ actually cost, and the traps learned. If you are new to the project, read
 
 **How to read this file, because it is not in release order and it is long.**
 It grew by prepending onto the MIDDLE: about a sixth of the way down (search for
-`## v114`) the per-release chapters begin and run newest-first back to v88, under
+`## v116`) the per-release chapters begin and run newest-first back to v88, under
 ~1,100 lines of finished roadmap history plus `## Assembly` and `## Running`. The
 roadmap chapters are HISTORY, not work in flight — the last of the three landed
 at v97 and nothing is outstanding. Practical route:
 
-- **What shipped recently:** the `## v114`, `## v113` and `## v112` sections, and on
+- **What shipped recently:** the `## v116`, `## v114` and `## v113` sections, and on
   down (v107 has three owner passes of its own; `## v104` covers v104 through
   v104.4 in one chapter). Each one is the finding, the change, and what it
   measured.
@@ -962,7 +962,7 @@ because v91 made that file GENERATED and moved every edit into `source/`.
 
 **The rule it states did NOT go away and still governs**: a one-shot is spent
 the moment it runs, and only the CURRENT release's one-shots ship. In `harness/`
-that is honoured exactly - one pair (`recut_v113.js` / `repin_v113.py` as of v114), carried
+that is honoured exactly - one pair (`recut_v113.js` / `repin_v113.py` as of v116), carried
 forward by the release that MOVES the trails rather than by every release, which
 is why the pair is a version behind the game (see `../CLAUDE.md`).
 
@@ -1205,6 +1205,81 @@ error a reader would see as anything but an odd blank report. `sim_report.js` no
 compiles the page's script block with `new Function` before writing (compiles, does
 not run) and refuses to emit a page that cannot execute. Verified by injecting that
 exact bug: exit 2, and the message names the block.
+
+## v116 — the Backyard in 3D (not part of a roadmap)
+
+The owner's brief, in their words: "The maps and level decorations/art always
+looked too flat and out of place. The units looked to be made of too few simple
+shapes. It never felt quite 'plastic-y' enough." A playable sample was made and
+approved first; this is the real one, for one map. `tail_v116.js` (T100, 57
+checks; the suite is **7,154**). **No trail moved and no repin was due**:
+`triage.sh` read "sim unchanged". The number v115 belongs to the
+computer-opponent pass that was being worked at the same time.
+
+### What shipped
+
+| piece | where | size |
+|---|---|---|
+| 90 models (26 units, 19 buildings and walls, their moving parts, the yard), about 275,000 triangles in all | `tools/models/*.py` -> `assets/mdl/*.glb` -> `02g-mdl-data.js` | 2.1MB of files, 2.8MB embedded |
+| the 3D engine, cut to the parts used | `tools/three/` -> `25c-three.js` | 0.67MB |
+| the view | `25d-view3d.js` | 51KB, hand-written |
+| the split painters | `V3P` in `21-painters.js`, `22-flags-commands.js` | |
+| one list of what is on the board | `bandItems` in `25-post-processing.js`, lifted out of `renderCore` | |
+| marks on both boards | `decalEach`, called by the four ground painters in `14-damage-fx.js` | |
+
+`plastic-warfare.html` goes from 8.7MB to 12.4MB. three.js is the first
+third-party code in the game. It is wrapped in `threeLib()`, so nothing in it runs
+on the classic look or in this suite, and both MIT notices ship inside the file.
+
+### How a frame goes
+
+`renderCore` calls `v3Frame` where it used to blit the flat terrain. It places
+every model, then draws ground, grass, shadows and models in one pass. The flat
+ground effects draw over that. `v3Band` then asks the painters for their ground
+half (`V3P=1`), draws the models AGAIN over it with the depth kept, and asks for the
+floating half (`V3P=2`). The second pass is what puts a selection ring under the
+boots it belongs to, and it costs one more trip through the models with no shadow
+work. The camera is the 2:1 projection expressed as a real one: 30 degrees up,
+45.25px to a tile, 39.2px to a tile of height (`V3_HPX`).
+
+### The proof that it is only a view
+
+Real Chromium, software 3D (`#force3d`), the same seed run twice per mode, once
+drawn every 180 ticks and once never drawn, `hashState()` every 300 ticks:
+
+| mode | ticks | hashes compared | frames drawn in 3D | result |
+|---|---|---|---|---|
+| Deathmatch, four hard bots | 5,400 | 18 | 30 | identical |
+| Capture the Flag | 4,500 | 15 | 25 | identical |
+| Wave Survival | 3,600 | 12 | 20 | identical |
+| King of the Hill | 3,600 | 12 | 20 | identical |
+
+No page error in any of them. Five matches back to back, one of them a Kitchen,
+held the graphics memory level (280 geometries, 6 textures, every time).
+
+### What reading the frames caught, that nothing else would have
+
+- Eleven buildings had their doors on the two sides this camera cannot see.
+- Damage soot at a fine grain read as cow spots. It is broad and rises from the
+  roof now, with smoke below 40% health and a lick of flame below 22%.
+- The mining rings drew across the brick pile, and the Choktaw's paint mark drew
+  under the tank it was marking. One was on the wrong half in each direction.
+- The build-up line climbed to a height read off the health-bar table, so a 70%
+  HQ looked finished. `V3_B[k].h` is the model's own height.
+- The first scorch marks came out sheared: `paintBits` reset the canvas transform
+  absolutely, which only the flat board could survive.
+
+### What was not measured
+
+Speed on a real graphics card: there is none in the cloud container. The owner saw
+111 to 144 frames a second in the SAMPLE, which had fewer models and one pass over
+them. `v3Pace` watches the real frame time and gives up grass, then shadow
+sharpness, then resolution (`V3_Q`), and says so once if that is not enough.
+
+### To look at it yourself
+
+`harness/hud_shot.sh` still works, but a software renderer gets the classic look
+unless the address ends in `#force3d`. Expect one to three seconds a frame.
 
 ## v114 — four graphical upgrades to the building animations (not part of a roadmap)
 
@@ -6741,10 +6816,17 @@ check count still read 5,973. That is the failure mode this section exists to
 prevent, so: **a release that adds a tail adds a paragraph HERE as well as its
 own chapter above.**
 
-**The suite stands at 7,097 checks** (7,044 at v113, 7,010 at v112, 6,964 at v111, 6,923 at v110, 6,895 at v109, 6,862 at v108, 6,830 at
+**The suite stands at 7,154 checks** (7,097 at v114, 7,044 at v113, 7,010 at v112, 6,964 at v111, 6,923 at v110, 6,895 at v109, 6,862 at v108, 6,830 at
 v107.3, 6,810 at v107.2, 6,787 at v107.1, 6,716 at v107, 6,083 at v106, 6,039 at
 v105.1, 6,009 at v105, 5,973 at v104.4, 5,766 at v103, 5,694 at v102, 5,638 at
 v101, 5,587 at v100).
+
+v116 adds `tail_v116.js` (T100, 57 checks), riding segment 3. A is the models
+(embedded bytes, and one for every row of `U`, `B`, `CREATURE` and every prop six
+Backyards deal: a new unit fails here until it is modelled), B the bundled engine
+(licensed, wrapped, never run), C the fallback in every way it can be reached, D
+the split painters (`V3P`), E rule 2, F the wiring and the switch. T67.E, T69.D
+and T71.B each grew a line for the new files in `order.txt`. **No trail moved.**
 
 v114 adds `tail_v114.js` (T99, 53 checks), riding segment 3. A is the Wind
 Turbine (the two ratios, the re-rendered texture measured out of its WebP
