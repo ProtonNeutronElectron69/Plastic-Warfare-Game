@@ -1,5 +1,6 @@
 """Build the 3D toy set (v116): python build_models.py <group> <out.glb>
-group is units, buildings or yard. Each vertex carries, in its colour:
+group is units, buildings, yard, or one of the six rooms
+(kitchen, sandbox, living, desk, bath, attic). Each vertex carries, in its colour:
   R  how much open sky it sees (baked ambient occlusion)
   G  how far along the flag cloth it is, so the game can wave it
 See README.md in this folder for the whole pipeline."""
@@ -19,6 +20,18 @@ def buildings(m,md,ml,mw,mr):
 def yard(m,md,ml,mw,mr):
     import yard as y
     return y.props()+[y.soccer()]+y.flora()+y.creatures()+y.nests()+y.goods(m,ml)
+def kitchen(**k):
+    import rooms as r;return r.kitchen()
+def sandbox(**k):
+    import rooms as r;return r.sandbox()
+def living(**k):
+    import rooms as r;return r.living()
+def desk(**k):
+    import rooms as r;return r.desk()
+def bath(**k):
+    import rooms as r;return r.bath()
+def attic(**k):
+    import rooms as r;return r.attic()
 AIR=('turret','rotor','heli','apache','choktaw','firebomb','chinook','balloon','windsock','dish','_gun','bee','wasp','duck')
 def bake(O):
     dirs=[]

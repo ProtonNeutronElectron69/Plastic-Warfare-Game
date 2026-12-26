@@ -10,7 +10,7 @@ chapter is under the same version in `harness/README.md`.
 **Read each chapter as of its own release.** Check counts, "the suite is N now" and
 "the pair in the tree" were true when written; `CLAUDE.md` has today's.
 
-**Order:** the ledger, then one chapter per release newest first (v116 to v89), the
+**Order:** the ledger, then one chapter per release newest first (v117 to v89), the
 older balance baselines, then roadmaps 3 and 2. A new release adds a ledger row and a
 chapter at the top of the release chapters.
 
@@ -38,6 +38,43 @@ first. Since then:
 | v114 | owner pass | four graphical upgrades to v111's building animations: the Guard Tower's beam is three times as long and a real hole in the night (the ground inside it keeps its daylight; what a unit can SEE is untouched), the Barracks, Garage and Foundry smoke in earnest and the two shops run continuously, every flag is 1.45× with a dark edge, Blue's turbine is 50% taller with 75% longer blades (one texture re-rendered) |
 | **v115** | owner pass | the computer opponents: more trucks and outposts, no hoarded batteries, attacks that gather before they go in, allies no longer counted as enemies; and for every army, the player's included, units that walk round fires, settle instead of shoving, and make way. Won 15 of 16 four-army matches against v114's bots |
 | **v116** | owner pass | the Backyard in 3D: every unit, building, creature and yard object as a real moulded model under one real light, with the classic look kept whole underneath as the fallback and as a switch. The other six maps wait for the owner's verdict (v115 is the computer-opponent pass, worked in parallel) |
+| **v117** | owner pass | the other six maps in 3D, each floor, spill and decoration rebuilt from its own drawing, and the freshly mown stripes back on the Backyard's lawn |
+
+## v117 — every map in 3D (not part of a roadmap)
+
+The owner, on 2026-12-26, a few minutes after merging v116: "Go ahead and update
+all of the other maps in the game to 3D", and "bring back the 'freshly mowed lawn'
+stiped look to Backyard Brawl similar to the original map". `tail_v117.js` (T102, 61
+checks; the suite is 7,283). Full evidence in the v117 section of
+`harness/README.md`. **No trail moved and no repin was due.**
+
+- **Six floors, one shape.** A floor is one flat sheet whose pattern is worked out per
+  pixel, so it is sharp at any zoom and adds no picture files. `V3_FLOOR` in
+  `25e-view3d-rooms.js` has a row per theme: the pattern's height, its colour, and the
+  colours of what is spilled on it. A new map theme is a row there, a `case` for its
+  set pieces and a name in `V3_MAPS`.
+- **A spill is drawn where it stops you.** `v3Mask` bakes the hazards' own blobs, cut to
+  the tiles the simulation marked, into one small texture that the floor, the rugs and
+  the carpet all read. T102.B compares it with the tiles on every map. The hazards that
+  only slow or burn are drawn whole, as the flat maps always drew them.
+- **77 more models** in `tools/models/rooms.py`, each checked beside its drawing. Long
+  things are stretched to the length the simulation gave them (`V3_PROP`'s fourth
+  column).
+- **The board ends in something.** A tiled splashback, skirting, the sandbox's timber
+  frame and lawn, attic joists with the wadding showing. Walls stand only on the two far
+  sides, where they can hide nothing.
+- **The lawn's stripes** are three tiles deep on the flat map's own lines, made by colour
+  AND by laying the blades opposite ways, which is what a mower does.
+
+Two things worth carrying forward:
+
+- **A white surface needs to be painted mid-gray.** The 3D sun is bright: a floor tinted
+  by eye from the flat map came out blown to white, and milk, soap and enamel vanished
+  into it. Whites here are about .36, and explosions light the pale floors at half.
+- **The classic look has two props the wrong colour, and still does.** The Attic's
+  cardboard boxes and the letter blocks' sides are near-black there, because `shade()`
+  reads only `#rrggbb` and those colours arrive as `hsl(...)`. The 3D models show what
+  was meant.
 
 ## v116 — the Backyard in 3D (not part of a roadmap)
 

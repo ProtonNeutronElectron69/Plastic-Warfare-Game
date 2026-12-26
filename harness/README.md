@@ -1,4 +1,4 @@
-# Plastic Warfare headless test harness (updated at v116)
+# Plastic Warfare headless test harness (updated at v117)
 
 This is the development record: every release, what it was told to build, what it
 actually cost, and the traps learned. If you are new to the project, read
@@ -7,12 +7,12 @@ actually cost, and the traps learned. If you are new to the project, read
 
 **How to read this file, because it is not in release order and it is long.**
 It grew by prepending onto the MIDDLE: about a sixth of the way down (search for
-`## v116`) the per-release chapters begin and run newest-first back to v88, under
+`## v117`) the per-release chapters begin and run newest-first back to v88, under
 ~1,100 lines of finished roadmap history plus `## Assembly` and `## Running`. The
 roadmap chapters are HISTORY, not work in flight — the last of the three landed
 at v97 and nothing is outstanding. Practical route:
 
-- **What shipped recently:** the `## v116`, `## v114` and `## v113` sections, and on
+- **What shipped recently:** the `## v117`, `## v116`, `## v115` and `## v113` sections, and on
   down (v107 has three owner passes of its own; `## v104` covers v104 through
   v104.4 in one chapter). Each one is the finding, the change, and what it
   measured.
@@ -962,7 +962,7 @@ because v91 made that file GENERATED and moved every edit into `source/`.
 
 **The rule it states did NOT go away and still governs**: a one-shot is spent
 the moment it runs, and only the CURRENT release's one-shots ship. In `harness/`
-that is honoured exactly - one pair (`recut_v115.js` / `repin_v115.py` as of v116), carried
+that is honoured exactly - one pair (`recut_v115.js` / `repin_v115.py` as of v117), carried
 forward by the release that MOVES the trails rather than by every release, which
 is why the pair can be versions behind the game (see `../CLAUDE.md`).
 
@@ -1205,6 +1205,47 @@ error a reader would see as anything but an odd blank report. `sim_report.js` no
 compiles the page's script block with `new Function` before writing (compiles, does
 not run) and refuses to emit a page that cannot execute. Verified by injecting that
 exact bug: exit 2, and the message names the block.
+
+## v117 — every map in 3D (not part of a roadmap)
+
+"Go ahead and update all of the other maps in the game to 3D", and the Backyard's
+"freshly mowed lawn" stripes back. `tail_v117.js` (T102, 61 checks; the suite is
+**7,283**). **No trail moved and no repin was due**: `triage.sh` read "sim unchanged",
+30 pins hold.
+
+| piece | where | size |
+|---|---|---|
+| 77 models for six maps, about 100,000 triangles | `tools/models/rooms.py` -> six files in `assets/mdl/` | 1.2MB of files |
+| the six floors, spills, set pieces and edges | `25e-view3d-rooms.js` | hand-written |
+| prop table, tints, crates, lamps, stripes | `25d-view3d.js` | |
+
+`plastic-warfare.html` goes from 13.4MB to 15.1MB. A whole board is 96 to 155 draw
+calls and up to 340,000 triangles at the widest zoom.
+
+**The proof that it is only a view, again.** Real Chromium, software 3D, the same seed
+run twice, once drawn and once not, hashed every 300 ticks for 1,500 ticks: Kitchen,
+Bathroom and Attic in Deathmatch, Sandbox in King of the Hill, Living Room in Capture
+the Flag, the Desk in Wave Survival. All identical, no page error. Fourteen matches
+back to back over all seven maps, twice round: graphics memory levels off once every
+map has been seen (the second round of any map holds what the first left).
+
+**What reading the frames caught, that nothing else would have:**
+
+- Every pale floor was blown to white on the first pass, hiding the milk, the soap and the
+  toilet rolls. Flat-map colours cannot be copied across; whites were cut to about .36.
+- The first cut of the soft hazards to the simulation's tiles left slivers wherever the
+  generator clears a resource pile. The flat maps draw them whole, so these do.
+- The Attic's crates were drawn twice, sprite over model, because `drawBld`'s level-art
+  branch returned before it asked `V3P`. T102.F holds it.
+- The letter blocks fell back to their sprites because the table named a model that does
+  not exist (`block`, not `block0`). T102.A now names every one.
+- The first stripes tinted only the blades, and the dark ground between them drowned the
+  pattern. The ground under the grass is striped too now, and the mown grass is shorter
+  and more even.
+- The first carpet looked like straw. It is a third of the height and half as dense
+  again now.
+
+**What was not measured:** speed on a real graphics card, as at v116.
 
 ## v116 — the Backyard in 3D (not part of a roadmap)
 
@@ -6966,10 +7007,17 @@ check count still read 5,973. That is the failure mode this section exists to
 prevent, so: **a release that adds a tail adds a paragraph HERE as well as its
 own chapter above.**
 
-**The suite stands at 7,222 checks** (7,143 at v115, 7,097 at v114, 7,044 at v113, 7,010 at v112, 6,964 at v111, 6,923 at v110, 6,895 at v109, 6,862 at v108, 6,830 at
+**The suite stands at 7,283 checks** (7,222 at v116, 7,143 at v115, 7,097 at v114, 7,044 at v113, 7,010 at v112, 6,964 at v111, 6,923 at v110, 6,895 at v109, 6,862 at v108, 6,830 at
 v107.3, 6,810 at v107.2, 6,787 at v107.1, 6,716 at v107, 6,083 at v106, 6,039 at
 v105.1, 6,009 at v105, 5,973 at v104.4, 5,766 at v103, 5,694 at v102, 5,638 at
 v101, 5,587 at v100).
+
+v117 adds `tail_v117.js` (T102, 61 checks), riding segment 3. A is a model or a
+builder for everything six seeds of all seven maps deal, B the drawn spill against the
+tiles that stop a unit, C line props at their real length, D rule 2 for
+`25e-view3d-rooms.js`, E the mown stripes, F the Attic's crate drawn once. T100.A and
+T100.C were consciously edited: nine model files, every theme on the 3D list.
+**No trail moved.**
 
 v116 adds `tail_v116.js` (T100, 79 checks), riding segment 3. A is the models
 (embedded bytes, and one for every row of `U`, `B`, `CREATURE` and every prop six

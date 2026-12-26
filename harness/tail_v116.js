@@ -39,7 +39,8 @@ section('T100.A every unit, building, creature and Backyard prop has a model');
 const GLB116={};
 {
  const files=FS116.readdirSync('../assets/mdl').filter(f=>f.endsWith('.glb')).map(f=>f.slice(0,-4)).sort();
- ok('T100.A three model files are committed',files.join()==='buildings,units,yard');
+ // v117: three until the other six maps got their decorations, one more file for each
+ ok('T100.A nine model files are committed',files.join()==='attic,bath,buildings,desk,kitchen,living,sandbox,units,yard');
  ok('T100.A the manifest carries exactly those',Object.keys(ASSET_MANIFEST.mdl).sort().join()===files.join());
  const names=new Set(),mats=new Set();
  for(const f of files){
@@ -52,9 +53,9 @@ const GLB116={};
  }
  const need=(what,list)=>{const miss=list.filter(n=>!names.has(n));ok('T100.A '+what+(miss.length?' [missing: '+miss.join(', ')+']':''),list.length>0&&miss.length===0)};
  ok('T100.A every unit row has a V3_U row and no more',Object.keys(U).sort().join()===Object.keys(V3_U).sort().join());
- ok('T100.A every building row has a V3_B row and no more, but the nest (V3_NEST) and the Attic\'s crate (no 3D Attic yet)',Object.keys(B).filter(k=>k!=='nest'&&!B[k].lvl).sort().join()===Object.keys(V3_B).sort().join());
+ ok('T100.A every building row has a V3_B row and no more, but the nest (V3_NEST)',Object.keys(B).filter(k=>k!=='nest').sort().join()===Object.keys(V3_B).sort().join());
  need('every unit model exists, moving poses and turrets included',Object.keys(V3_U).reduce((a,k)=>{const w=V3_U[k];a.push(w.m);if(w.mv)a.push(w.mv);if(w.tur)a.push(w.tur);return a},['rotor','rotor3','load']));
- need('every building model exists, and its moving parts',Object.keys(V3_B).concat(['guardtower_gun','radar_dish','turbine_rotor','windsock']));
+ need('every building model exists, and its moving parts',Object.keys(V3_B).filter(k=>!B[k].lvl).concat([0,1,2].reduce((a,i)=>a.concat('crate'+i,'crate'+i+'h'),[])).concat(['guardtower_gun','radar_dish','turbine_rotor','windsock']));
  ok('T100.A every creature is in V3_BUG',Object.keys(CREATURE).every(k=>V3_BUG[k]>0));
  need('every creature has both frames of its step',Object.keys(CREATURE).reduce((a,k)=>{const n=k==='fireant'?'ant':k;a.push(n+'_a',n+'_b');return a},[]));
  need('nests, supplies, crates and flags',['nest_ant','nest_roach','nest_wasp','bricks','battery','scrap','supplycrate','flagstand','ctfflag','duck']);
@@ -83,7 +84,8 @@ section('T100.B the bundled engine');
 /* ---------- C: the fallback ---------- */
 section('T100.C with no graphics card the classic look plays');
 {
- ok('T100.C only the Backyard theme is on the 3D list',Object.keys(V3_MAPS).join()==='grass'&&MAPS.backyard.theme==='grass'&&Object.keys(MAPS).filter(k=>MAPS[k].theme==='grass').join()==='backyard');
+ // v116 pinned this list to the Backyard alone, until the owner had judged it; v117 is that verdict
+ ok('T100.C every map\'s theme is on the 3D list, and nothing else is',Object.keys(V3_MAPS).sort().join()===[...new Set(Object.keys(MAPS).map(k=>MAPS[k].theme))].sort().join());
  const keep=V3;V3=null;v3Boot();
  ok('T100.C v3Boot declines here, and says why',!!V3&&typeof V3.dead==='string'&&!V3.ready);
  ok('T100.C v3Live is false and v3Frame answers null',v3Live()===false&&v3Frame({},0,0,1)===null);
@@ -91,10 +93,10 @@ section('T100.C with no graphics card the classic look plays');
  ok('T100.C V3P is 0, so the painters draw everything',V3P===0);
  const w=V3_WANT;v3Toggle();ok('T100.C the switch does nothing when there is nothing to switch to',V3_WANT===w);
  V3=keep;
- // a live view on another map must still stand aside
+ // a live view on a map it has no ground for must still stand aside (none is left, so one is struck off for the check)
  const k2=V3,g=G;V3={ready:true};V3_WANT=true;
- newGame({map:'kitchen',mode:'dm',diff:'normal',fac:'green',opp:1,seed:5});ok('T100.C the Kitchen stays classic even with 3D ready',v3Live()===false&&v3Frame({},0,0,1)===null);
- newGame({map:'backyard',mode:'dm',diff:'normal',fac:'green',opp:1,seed:5});ok('T100.C ...and the Backyard would not',v3Live()===true);
+ delete V3_MAPS.tile;newGame({map:'kitchen',mode:'dm',diff:'normal',fac:'green',opp:1,seed:5});ok('T100.C a theme off the list stays classic even with 3D ready',v3Live()===false&&v3Frame({},0,0,1)===null);V3_MAPS.tile=1;
+ newGame({map:'backyard',mode:'dm',diff:'normal',fac:'green',opp:1,seed:5});ok('T100.C ...and one on it does not',v3Live()===true);
  V3_WANT=false;ok('T100.C ...unless the player chose Classic',v3Live()===false);V3_WANT=true;
  // a view that throws mid-match gives itself up and hands the frame back
  const warn=console.warn;console.warn=()=>{};V3={ready:true};const r=v3Frame({},0,0,1);console.warn=warn;
@@ -135,7 +137,7 @@ function ctxLog116(out){
 /* ---------- E: rule 2 ---------- */
 section('T100.E the view cannot reach the simulation');
 {
- const src=nocmt116(SRC116('25d-view3d.js'));
+ const src=nocmt116(SRC116('25d-view3d.js')+SRC116('25e-view3d-rooms.js'));
  ok('T100.E it never names the seeded stream',!/\bsrand\b|\brngS\b|\bsrng\b/.test(src));
  ok('T100.E it submits no command and runs no sim step',!/\b(execCmd|submitCmd|applyDmg|kill|makeUnit|makeBuilding|update)\s*\(/.test(src));
  const wr=(src.match(/\b(?:G|G\.map|u|b|o)\.[A-Za-z_]\w*(?=\s*(?:=(?!=)|\+=|-=|\+\+|--))/g)||[]).filter(s=>!/^o\.(n|cap)$/.test(s));
