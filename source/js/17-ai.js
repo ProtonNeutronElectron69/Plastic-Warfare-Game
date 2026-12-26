@@ -57,14 +57,16 @@ function influence(){
  G.inf={t:G.tick,W,arr};
  return G.inf;
 }
-// summed combat power near (x,y) from pl's perspective: foe=true -> enemies, false -> own
+// summed combat power near (x,y) from pl's perspective: foe=true -> enemies, false -> own.
+// v115: an ALLY is not an enemy. Through v114 it was counted as one, so in a team game a
+// wave fighting beside its ally's army could read that army as the reason to retreat.
 function powAt(pl,x,y,foe){
  const I=influence(),W=I.W,cx=Math.min(W-1,Math.max(0,x/INF_CELL|0)),cy=Math.min(W-1,Math.max(0,y/INF_CELL|0));
  let s=0;
  for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
   const nx=cx+ox,ny=cy+oy;if(nx<0||ny<0||nx>=W||ny>=W)continue;
   const w=(ox||oy)?0.45:1;
-  for(const q of G.players){if(!q.alive||q.i<0)continue;if(foe?(q!==pl):(q!==pl?false:true))s+=I.arr[q.i][ny*W+nx]*w;}
+  for(const q of G.players){if(!q.alive||q.i<0)continue;if(foe?!allied(q,pl):q===pl)s+=I.arr[q.i][ny*W+nx]*w;}
  }
  return s;
 }
@@ -514,6 +516,32 @@ function aiPickUnit(p,pr,opts){
  for(let i=0;i<wcum.length;i++)if(r<wcum[i])return wkey[i];
  return wkey[wkey.length-1];
 }
+/* v115: where one man of a wave is sent, lifted out of the launch so the gather can
+   ask for the same point when it lets the wave go. */
+function aiWaveAim(p,u,d){
+ let ax=d.x,ay=d.y;
+ if(u.t.rg>=6){ // v48: siege pieces (mortar/arty/sniper) stand off 3 tiles and bombard
+  const bx=p.start.x-d.x,by=p.start.y-d.y,bL=dhyp(bx,by)||1;
+  ax=d.x+bx/bL*3;ay=d.y+by/bL*3;
+ }
+ return safeSpot(clamp(ax+(srand()-.5)*5,2,G.map.N-3),clamp(ay+(srand()-.5)*5,2,G.map.N-3));
+}
+/* v115: how many trucks a bot wants. Scaled by drop-offs, then bounded by the
+   plastic actually in reach of them, so a fleet shrinks with its piles instead of
+   being replaced truck for truck beside ground that has nothing left to mine. */
+function aiTruckWant(p,drops){
+ let near=0;
+ for(const n of G.map.nodes){
+  if(n.t!=='plastic'||n.amt<=0)continue;
+  if(drops.some(b=>dhyp(b.x-n.x,b.y-n.y)<AI_TRUCK_R))near+=n.amt;
+ }
+ return Math.min(AI_TRUCK_MAX,AI_TRUCK_BASE+drops.length*AI_TRUCK_PER,AI_TRUCK_MIN+Math.floor(near/AI_TRUCK_PILE));
+}
+/* v115: is an armed enemy standing on this drop-off? A truck rolled out into one is
+   dead before its first load. Honours concealment, like every other bot read. */
+function aiDropHot(p,b){
+ return G.units.some(e=>e.t.dm&&e.hp>0&&!e.garrisoned&&e.p&&e.p.i>=0&&!allied(e.p,p)&&!hid81(e,p)&&dhyp(e.x-b.x,e.y-b.y)<AI_TRUCK_HOT);
+}
 function aiTick(p){
  const ai=p.ai;if(!p.alive)return;
  const pr=ai.pr||AI_PROFILES.balanced; // behavior profile (fallback for safety)
@@ -537,7 +565,7 @@ function aiTick(p){
  const lowE=p.res.e<60;
  // v22: once the expansion timer fires, save plastic for the outpost by raising
  // the spending floor on discretionary buildings and army production.
- const maxOut=G.map.N>=64?3:2;
+ const maxOut=G.map.N>=64?AI_OUTPOSTS[1]:AI_OUTPOSTS[0];
  const saveExp=ai.saveExp=ai.t>ai.nextExpand&&has('barracks')&&count('outpost')<maxOut;
 
  /* ---- REBUILD THE HEADQUARTERS ----
@@ -573,10 +601,9 @@ function aiTick(p){
 
  // ---- TRUCKS / ECONOMY ----
  const trucks=p.units.filter(u=>u.key==='truck');
- // scale truck count with number of drop buildings (HQ + outposts)
- const wantTrucks=Math.min(9,2+drops.length*2); // v22: expansions add real economy
- const truckBld=drops.find(b=>!b.queue.length)||hq;
- if(truckBld&&trucks.length<wantTrucks&&p.res.p>=80&&(!truckBld.queue||!truckBld.queue.length))trainUnit(truckBld,'truck');
+ const wantTrucks=aiTruckWant(p,drops); // v115: was min(9, 2 + 2 per drop-off)
+ const truckBld=drops.find(b=>!b.queue.length&&!aiDropHot(p,b))||hq;
+ if(truckBld&&!aiDropHot(p,truckBld)&&trucks.length<wantTrucks&&p.res.p>=80&&(!truckBld.queue||!truckBld.queue.length))trainUnit(truckBld,'truck');
  for(const tr of trucks)if(tr.state==='idle'){const n=findNode(tr);if(n)orderHarvest(tr,n)}
 
  // ---- SUPPLY: never let the army stall on headroom. Ahead of the wish list
@@ -675,11 +702,11 @@ function aiTick(p){
  aiResearch(p);
 
  // ---- EXPANSION (v22): forward Outposts at uncovered nodes, re-armed over the match.
- // Up to 2-3 (map-size dependent); the timer re-arms after each placement and keeps
+ // Up to AI_OUTPOSTS (map-size dependent; 2-3 through v114); the timer re-arms after each placement and keeps
  // trying after an outpost dies or its node runs dry.
  if(ai.t>ai.nextExpand&&has('barracks')&&count('outpost')<maxOut&&p.res.p>=bcost(p,'outpost').p+30){
   const spot=aiOutpostSpot(p);
-  if(spot){placeBuilding(p,'outpost',spot.x,spot.y);ai.nextExpand=ai.t+130+srand()*130;}
+  if(spot){placeBuilding(p,'outpost',spot.x,spot.y);ai.nextExpand=ai.t+AI_OUT_NEXT[0]+srand()*AI_OUT_NEXT[1];}
   else ai.nextExpand=ai.t+60; // nothing uncovered right now; check again later
  }
  // protect each outpost with a forward guard tower (at most one placement per tick)
@@ -1250,7 +1277,8 @@ function aiTick(p){
     fighting; under that it has arrived, and dissolving it is what re-aims
     everybody - the still-busy few included, whose auto-acquire re-engages
     them the moment the relaunch points them anywhere near a target. */
- const waveLive=wu99.length>=3&&waveBusy99>=Math.max(2,Math.ceil(wu99.length*0.25));
+ // v115: a wave still gathering is live however many of its men stand idle at the point
+ const waveLive=wu99.length>=3&&(!!ai.waveForm||waveBusy99>=Math.max(2,Math.ceil(wu99.length*0.25)));
  /* v99 owner feedback: A WAVE THAT ENDED STANDING ROLLS FORWARD. Dissolution
     reaches here two ways, and they must not pace alike. A wave that was WIPED
     (under three survivors) regroups on the profile's clock, exactly as before.
@@ -1350,15 +1378,23 @@ function aiTick(p){
      }
     }
    }
+   /* v115 THE GATHER. A long assault march stops AI_FORM_R short of its objective and
+      goes in together. Not a feint (it never arrives), not a split wave (its two
+      prongs have two objectives), and not the hill or the flag, where being there
+      first is the point. */
+   let form=null;
+   if(raze76&&!feint&&!alt){
+    let mx=0,my=0;for(const u of wave){mx+=u.x;my+=u.y}mx/=wave.length;my/=wave.length;
+    const L=dhyp(mx-dest.x,my-dest.y);
+    if(L>AI_FORM_MIN){
+     const f=safeSpot(dest.x+(mx-dest.x)/L*AI_FORM_R,dest.y+(my-dest.y)/L*AI_FORM_R);
+     form={x:f.x,y:f.y,t:ai.t+Math.ceil(L/1.2)+15}; // give up waiting: the march at 2 tiles/s in AI-ticks, plus nine seconds
+    }
+   }
    wave.forEach((u,i)=>{
     if(riders&&riders.has(u))return; // boarding the transport; the doctrine delivers them
     const d0=(alt&&i<half)?alt:dest;
-    let ax=d0.x,ay=d0.y;
-    if(u.t.rg>=6){ // v48: siege pieces (mortar/arty/sniper) stand off 3 tiles and bombard
-     const bx3=p.start.x-d0.x,by3=p.start.y-d0.y,bL=dhyp(bx3,by3)||1;
-     ax=d0.x+bx3/bL*3;ay=d0.y+by3/bL*3;
-    }
-    const d2=safeSpot(clamp(ax+(srand()-.5)*5,2,G.map.N-3),clamp(ay+(srand()-.5)*5,2,G.map.N-3));
+    const d2=(form&&!feint)?safeSpot(clamp(form.x+(srand()-.5)*6,2,G.map.N-3),clamp(form.y+(srand()-.5)*6,2,G.map.N-3)):aiWaveAim(p,u,d0); // v48's siege stand-off lives in aiWaveAim since v115
     if(feint){u.aiRole='feint';u.aiRoleT=ai.t+13;}
     else u.aiWave=ai.waveId;
     orderMove(u,d2.x,d2.y,true);
@@ -1367,12 +1403,13 @@ function aiTick(p){
    else{
     ai.phase='attack';
     ai.waveDest={x:dest.x,y:dest.y}; // v99: the standing aim point reinforcements march on. Plain data on the brain: _encAi copies it, loadState spreads it back
+    ai.waveForm=form;                // v115: plain data beside waveDest, so _encAi and loadState carry it unasked
     ai.waveRaze=raze76;              // ...and whether the press below may advance it
     ai.pushSize=Math.min(pr.pushCap,ai.pushSize+pr.pushGrow);
     ai.nextPush=ai.t+pr.repeat[0]+srand()*pr.repeat[1];
     // v48: medics ride along - ordered at the same point, their v44 station
     // keeping handles formation, coverage and settling from there.
-    for(const m2 of p.units)if(m2.key==='medic'&&!m2.garrisoned&&m2.hp>0)orderMove(m2,dest.x,dest.y,false);
+    for(const m2 of p.units)if(m2.key==='medic'&&!m2.garrisoned&&m2.hp>0)orderMove(m2,(form||dest).x,(form||dest).y,false);
    }
    if(tgt===G.human){pingEvent(dest.x,dest.y,'#ff6a5a');setTimeout(()=>{if(G&&!G.over)msg(`⚠ ${FAC[p.fac].name} is on the move!`)},(2+Math.random()*3)*1000);}
   }
@@ -1389,7 +1426,23 @@ function aiTick(p){
     held back. (The old `readyArmy<3 -> regroup` else-branch this replaces was
     nearly unreachable - readyArmy counts the whole army, home guard included -
     and the wave-liveness bookkeeping above is now the real end-of-wave door.) */
- if(waveLive&&ai.waveDest&&ai.phase==='attack'){
+ /* v115: let the gathered wave go. Every man not already fighting gets the assault
+    order; one who is fighting keeps his fight and has the objective written as the
+    march he resumes. Runs ahead of the phase test on purpose: a scout brushing the
+    base flips the phase to 'defend', and a wave must not be left standing for it. */
+ if(ai.waveForm&&ai.waveT<ai.t){ // not on the launch tick: wu99 and waveLive were read before that wave existed
+  const f=ai.waveForm,al=wu99.filter(u=>!u.garrisoned);
+  if(!waveLive||!al.length)ai.waveForm=null;
+  else if(ai.t>f.t||al.filter(u=>dhyp(u.x-f.x,u.y-f.y)<AI_FORM_NEAR).length>=al.length*AI_FORM_SHARE){
+   ai.waveForm=null;
+   for(const u of al){
+    const d2=aiWaveAim(p,u,ai.waveDest);
+    if(u.state==='attack')u.savedDest={x:d2.x,y:d2.y};else orderMove(u,d2.x,d2.y,true);
+   }
+   for(const m2 of p.units)if(m2.key==='medic'&&!m2.garrisoned&&m2.hp>0)orderMove(m2,ai.waveDest.x,ai.waveDest.y,false);
+  }
+ }
+ if(waveLive&&!ai.waveForm&&ai.waveDest&&ai.phase==='attack'){
   /* THE PRESS (v99 owner feedback). A live assault walks the enemy base one
      objective at a time: when no enemy building stands within 8 tiles of the
      aim point any more, the point advances to the nearest one still standing,
@@ -1419,7 +1472,7 @@ function aiTick(p){
   const foeF99=foes.reduce((n,q)=>n+q.units.filter(u2=>u2.t.dm&&!u2.garrisoned).length,0);
   const gF99=pr.defendFrac*(((G.tick-ai.defend>1350)&&(readyArmy.length>=foeF99*2+4))?0.25:((G.tick-ai.defend>1350)||(readyArmy.length>=foeF99*2+4))?0.5:1);
   const guardN=Math.ceil(readyArmy.length*gF99);
-  if(idles.length>guardN){
+  if(idles.length>=guardN+AI_REINF_N){ // v115: in squads. One man at a time was one man at a time into the enemy's guns
    idles.sort((a,b2)=>dhyp(a.x-p.start.x,a.y-p.start.y)-dhyp(b2.x-p.start.x,b2.y-p.start.y)); // closest-to-home stay as the guard
    for(const u of idles.slice(guardN)){
     u.aiWave=ai.waveId;

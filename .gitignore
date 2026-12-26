@@ -31,6 +31,8 @@ harness/sim.js
 harness/simrep.js
 harness/probev89.js
 harness/pv99.js
+harness/pv115.js
+harness/duel_*/
 
 # Battle-report runs (harness/sim.sh). Every match re-runs from its seed, so the
 # results are reproducible rather than worth committing.
