@@ -1727,7 +1727,7 @@ function removeNode(n){
  // Client-local only - never hashed or serialized.
  if(G.ghost){const g=G.ghost.nodes[i];G.ghost.nodes.splice(i,1);if(g&&fogAt(n.x,n.y)!==2)G.ghost.goneNodes.push(g);}
  const N=G.map.N;
- for(let y=Math.floor(n.y-1.5);y<=n.y+1.5;y++)for(let x=Math.floor(n.x-1.5);x<=n.x+1.5;x++)if(x>=0&&y>=0&&x<N&&y<N&&dhyp(x+.5-n.x,y+.5-n.y)<=1)G.map.pass[y*N+x]=1;
+ for(let y=Math.floor(n.y-1.5);y<=n.y+1.5;y++)for(let x=Math.floor(n.x-1.5);x<=n.x+1.5;x++)if(x>=0&&y>=0&&x<N&&y<N&&dhyp(x+.5-n.x,y+.5-n.y)<=1&&!G.map.solid[y*N+x])G.map.pass[y*N+x]=1;   // v117: ground a decoration stands on stays shut
  pfDirty();
  if(G.sel.includes(n)){G.sel.splice(G.sel.indexOf(n),1);lastSelSig=''} // v40: drop a mined-out pile from the selection
 }

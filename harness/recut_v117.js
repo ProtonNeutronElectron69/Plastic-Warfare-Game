@@ -1,36 +1,31 @@
-/* recut_v115.js - regenerate the five hash-trail baselines v115 moved.
+/* recut_v117.js - regenerate the baselines v117 moved: the LAYOUT tables AND the
+ * hash trails.
  *
- * (Carried forward from the v113 pair, which carried v106's: the ORDINARY shape,
- * the five trail tables only, with the 42-pin layout gate as a refusal. v115
- * gives the bots a bigger economy and a gather before the assault, and changes
- * how every ground unit walks - round fires, up to a sealed goal, past a parked
- * friend - so every trail moves and every table is recut. No board may move: the
- * release touches aiTick, moveAlong, separation and findPath, never makeMap. The
- * v106 reasoning below is kept as the record of the shape.)
+ *   cat shim_head.js game.js recut_v117.js > rc117.js && node rc117.js > cut_v117.json
+ *   python3 repin_v117.py cut_v117.json
  *
- *   cat shim_head.js game.js recut_v115.js > rc115.js && node rc115.js > cut_v115.json
- *   python3 repin_v115.py cut_v115.json
+ * (v103's pair, brought back from git history because this is the second release
+ * whose SUBJECT is what stands on the map. Every other release takes the ordinary
+ * shape, v115's: the 42-pin gate as a REFUSAL.)
  *
- * v106 teaches the bots six unit abilities they never used (Roadmap 4 item 4).
- * That is a SIMULATION change - a charging Bull, a sprinting squad and a smoking
- * mortar all move and shoot differently - so every hash trail moves and every
- * trail table has to be recut.
+ * WHY THE GATE IS INVERTED, and why that is not a licence.
+ * The gate exists to catch a release that moved the map by ACCIDENT. v117's last
+ * pass moves it on purpose, on the owner's word: a decoration is solid, all of it
+ * (M.pass), the paddling pool goes down first and whole, and piles, nests, mines
+ * and barricades keep off both (M.nodes, M.nests, M.props). That is every field
+ * layoutHash reads. So the script demands the OPPOSITE of the ordinary gate:
+ * every board must have moved, or the cut ran against a build without the rule.
  *
- * THE 42-PIN LAYOUT GATE IS A REFUSAL AGAIN, which is the normal disposition and
- * the one this file restores. v103 - the map layout audit - is the only release
- * that has ever run it as its own inverse, and its header is explicit that the
- * inversion was licensed by that release's subject and not by precedent. v106
- * touches aiTick and one tunable block; it must not move a single board, so this
- * script walks all 42 pins and refuses to cut anything if ANY of them changed.
- * Repinning trails on top of an accidental map change would hide the real
- * problem instead of recording it, which is the whole point of the gate.
- *
- * It also emits NO layout table: v103 had to rewrite those three, v106 must not
- * touch them, so they are cut, compared and thrown away.
+ * NO BOARD MAY HOLD, not even the Desk's, which v103 had to excuse. There is no
+ * map without an eraser, a marble or a soup can on it, and every one of those
+ * closes a tile it used to leave open. MEASURED: 42 of 42 moved.
  *
  * Each trail table is regenerated with the SAME generator its own tail uses,
  * read off that tail rather than reimplemented from memory:
  *
+ *   BASE43_LAYOUTS tail_v43  layoutHash on 5 maps x 3 seeds
+ *   BASE62_LAYOUTS tail_v62  the same 15, pinned a second time
+ *   V271_LAYOUTS   tail_v28  12: always deathmatch, 3 opponents, no desk
  *   BASE45_TRAILS  tail_v43  cfg fac 'tan',   7 combos, 900/2400 ticks, every 90
  *   BASE48_TRAILS  tail_v49  cfg fac 'green', same combos and sampling
  *   BASE62_TRAILS  tail_v62  cfg fac 'tan'    - same inputs as BASE45_TRAILS
@@ -40,6 +35,7 @@
  * BASE45_TRAILS and BASE62_TRAILS are cut independently and then asserted equal,
  * because they are the same run pinned in two files: if they ever disagree the
  * tables have diverged and one of the two tails is lying about what it tests.
+ * The same holds for BASE43_LAYOUTS and BASE62_LAYOUTS.
  */
 const DT = 1 / 30;
 const fs = require('fs');
@@ -114,24 +110,23 @@ for (const k in out.BASE43_LAYOUTS) {
   }
 }
 
-let checked = 0, moved = [];
+let checked = 0, held = [];
 for (const [file, tbl] of [['tail_v43.js', 'BASE43_LAYOUTS'], ['tail_v62.js', 'BASE62_LAYOUTS'], ['tail_v28.js', 'V271_LAYOUTS']]) {
   const was = pinned(file, tbl), now = out[tbl];
-  for (const key of Object.keys(was)) { checked++; if (was[key] !== now[key]) moved.push(`${tbl} ${key}`); }
+  for (const key of Object.keys(was)) { checked++; if (was[key] === now[key]) held.push(`${tbl} ${key}`); }
 }
 if (checked !== 42) { console.error('gate expected 42 pins, walked ' + checked + '. Nothing cut.'); process.exit(1); }
-if (moved.length) {
-  console.error('LAYOUT GATE FAILED - ' + moved.length + ' of 42 map-layout pins MOVED. Nothing cut.');
-  for (const l of moved) console.error('  ' + l);
-  console.error('v106 changes aiTick, not map generation. A board that generates');
-  console.error('differently means this release moved the map by accident, and');
-  console.error('repinning trails on top of that would hide it. Fix that first.');
+const HOLD_OK = new Set();   // nobody: see the header
+const surprise = held.filter(h => !HOLD_OK.has(h));
+if (surprise.length) {
+  console.error('INVERTED GATE FAILED - ' + surprise.length + ' layout pins did not move. Nothing cut.');
+  for (const l of surprise) console.error('  ' + l);
+  console.error('v117 makes every decoration solid; a board that generated identically');
+  console.error('means this cut ran against a build without that rule.');
   process.exit(1);
 }
-// cut only to run the gate: v106 must not repin a layout table
-delete out.BASE43_LAYOUTS; delete out.BASE62_LAYOUTS; delete out.V271_LAYOUTS;
-console.error('layout: all 42 pins hold - map generation untouched. Cutting trails.\n');
-
+console.error('layout: ' + (42 - held.length) + ' of 42 pins moved, ' + held.length + ' held' +
+  (held.length ? ' (' + held.join(', ') + ')' : '') + '. Cutting trails.\n');
 
 /* ---------------- THE TRAIL TABLES ---------------- */
 const cutTrails = (cfg) => {

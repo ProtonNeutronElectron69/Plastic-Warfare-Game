@@ -14,7 +14,7 @@ section('T9 v28: cleanup invariants, cross-version layout + trail equality');
 // v36: backyard/kitchen/sandbox rebaselined — the v36 blockLine fix intentionally changed
 // line-prop collision on those maps. livingroom has no line-props, so it stays byte-identical
 // to v27.1 below, which proves the change is localized to line-prop passability.
-const V271_LAYOUTS={"backyard:11":3719591816,"backyard:22":2665054439,"backyard:33":814280462,"kitchen:11":1830907213,"kitchen:22":1100648813,"kitchen:33":3384451753,"sandbox:11":1922029737,"sandbox:22":4201466035,"sandbox:33":1831729735,"livingroom:11":1200028708,"livingroom:22":777729041,"livingroom:33":150908887};
+const V271_LAYOUTS={"backyard:11":3764786376,"backyard:22":702911563,"backyard:33":2248733086,"kitchen:11":3471639244,"kitchen:22":2378073596,"kitchen:33":1952609453,"sandbox:11":426667354,"sandbox:22":128487721,"sandbox:33":68216977,"livingroom:11":2709452378,"livingroom:22":2382162824,"livingroom:33":3100283345};
 const DT9=1/30;
 function cfg9(map,seed){return{map,mode:'dm',diff:'normal',fac:'tan',opp:3,seed}}
 function layoutHash9(){

@@ -4,13 +4,24 @@
 function c2v2(N,k){return Math.round(N*k/3)}
 /* v107: is a world point inside the Bathroom's rotated tub oval (rim included)? */
 function tubInside(t,x,y){const wx=x-t.cx,wy=y-t.cy,ct=dcos(t.th||0),st=dsin(t.th||0),u=wx*ct+wy*st,v=-wx*st+wy*ct;return (u/t.rx)**2+(v/t.ry)**2<1.15}
+function blockLine(M,x,y,len,ang,r){const cx=dcos(ang),cy=dsin(ang),R=Math.ceil(r),rr=(r+.5)*(r+.5),t0=-Math.max(.25,r),t1=len+Math.max(.25,r);for(let t=t0;t<=t1;t+=.34){const bx=Math.floor(x+cx*t),by=Math.floor(y+cy*t);for(let oy=-R;oy<=R;oy++)for(let ox=-R;ox<=R;ox++){if(ox*ox+oy*oy>rr)continue;const tx=bx+ox,ty=by+oy;if(tx>=0&&ty>=0&&tx<M.N&&ty<M.N)M.pass[ty*M.N+tx]=0}}} /* v36: dense 4-conn footprint over the full drawn extent (both stub ends), no diagonal gaps. v74: the stub overhang is a quarter tile, not .6, so a thin limb's ends do not outgrow its middle */
+/* v117: the paddling pool's tiles. POOL_RIM is how far the inflated ring reaches
+   past the water; a tile is pool once its centre is within a hair of the ring's
+   outside edge, which is where it is about a third covered (PROP_COVER). */
+const POOL_RIM=.32;
+function stampPool(M){const N=M.N,p=M.kpool,R=p.r+POOL_RIM+.15;
+ for(let y=Math.floor(p.cy-R);y<=p.cy+R;y++)for(let x=Math.floor(p.cx-R);x<=p.cx+R;x++){const d=dhyp(x+.5-p.cx,y+.5-p.cy);if(d>R)continue;const i=y*N+x;if(d<=p.r)M.fld[i]=3;M.pass[i]=0;M.solid[i]=1}}
+/* v117: rebuild the solid mask from what is actually standing, and close those
+   tiles. The last word on a finished map, and on one survivalSetup has pruned. */
+function stampSolid(M){M.solid.fill(0);if(M.kpool)stampPool(M);
+ for(const p of M.props)for(const i of propTiles(M.N,p)){M.pass[i]=0;M.solid[i]=1}}
 function makeMap(key,seed){
  const def=MAPS[key],N=def.N;
  // Per-game seed so resource jitter, decoration scatter, hazard shapes & neutral
  // placement vary between matches while overall per-location balance is preserved.
  if(seed==null)seed=(Math.random()*1e9)|0;   // v23: online matches pass the shared seed in
  const rnd=mulberry(seed);
- const M={N,theme:def.theme,seed,pass:new Uint8Array(N*N).fill(1),fld:new Uint8Array(N*N),props:[],nodes:[],starts:[],expos:[],deco:[],puddles:[],patches:[],fields:[],nests:[],mines:[],barricades:[],lvl:[]}; // v107: lvl = the Attic's 2x2 level-art footprints
+ const M={N,theme:def.theme,seed,pass:new Uint8Array(N*N).fill(1),fld:new Uint8Array(N*N),solid:new Uint8Array(N*N),props:[],nodes:[],starts:[],expos:[],deco:[],puddles:[],patches:[],fields:[],nests:[],mines:[],barricades:[],lvl:[]}; // v107: lvl = the Attic's 2x2 level-art footprints
  const inB=(x,y)=>x>=2&&y>=2&&x<N-2&&y<N-2;
  const block=(cx,cy,r)=>{for(let y=Math.floor(cy-r);y<=cy+r;y++)for(let x=Math.floor(cx-r);x<=cx+r;x++){if(x<0||y<0||x>=N||y>=N)continue;if(dhyp(x+.5-cx,y+.5-cy)<=r)M.pass[y*N+x]=0}};
  // v25: expansion pockets stay buildable — blocking props refuse to spawn inside one
@@ -63,19 +74,70 @@ function makeMap(key,seed){
   for(const kp of KEEP)g=Math.min(g,dhyp(kp.x-x,kp.y-y)-(kp.r+R));
   return g};
  const farField=(x,y,kind,rx,ry)=>fldGap(x,y,kind,rx,ry)>=0;
- /* v74: r still decides placement (the expo rejection above) and art scale for
-    the types that read p.r; what it no longer decides is how much ground the
-    prop takes away. That comes from PROP_BLK, and 0 there means decor. */
+ /* v74: r still decides placement (the expo rejection) and art scale for the
+    types that read p.r; what it no longer decides is how much ground the prop
+    takes away. That comes from propTiles (PROP_BLK and PROP_FOOT). */
  const prop=(t,x,y,r,o)=>{if(r>0&&nearExpo(x,y,3.6+r))return;M.props.push(Object.assign({t,x,y,r},o||{}));
-  if(r>0){const br=propBlkR(t,r,o&&o.sc);
-   if(br>0){
-    /* v74: block() tests tile CENTRES, and a prop sits at a fractional spot, so
-       a radius under .71 can miss every centre and take nothing at all. A prop
-       big enough to block always owns at least the tile it stands on. */
-    const btx=Math.floor(x),bty=Math.floor(y);
-    if(btx>=0&&bty>=0&&btx<N&&bty<N)M.pass[bty*N+btx]=0;
-    block(x,y,br);
-   }}};
+  own(M.props[M.props.length-1]);};
+ /* v117 (owner pass): A DECORATION IS A SOLID THING. own() stamps every tile
+    propTiles names, for every prop, and remembers them in M.solid - the tiles no
+    later pass may hand back (the pocket clearing and the node drain below, and a
+    mined-out pile in a live match). fits() is the other half of the rule, asked
+    BEFORE a prop goes down: none of its tiles may already be taken, stand in a
+    base, an expansion pocket or a barricade, or crowd a resource pile so close
+    that a truck loses its way round. fitsPair asks it of the mirror as well,
+    because both halves of a pair go down or neither does. */
+ const TCH=new Uint8Array(N*N);   // tiles a decoration so much as overhangs: walkable, but no barricade, mine or nest goes down on one
+ // nothing leans on the pool's ring either
+ const nearPool=(x,y)=>!!M.kpool&&dhyp(x-M.kpool.cx,y-M.kpool.cy)<M.kpool.r+POOL_RIM+.7;
+ const own=p=>{for(const i of propTiles(N,p)){M.pass[i]=0;M.solid[i]=1}for(const i of propTiles(N,p,.04))TCH[i]=1};
+ // the bathtub has two ways in, and a mirrored pair of toilet rolls once closed both
+ const inGate=(x,y)=>!!M.tub&&[1,-1].some(k=>dhyp(x-M.tub.cx-k*M.tub.rx*dcos(M.tub.th),y-M.tub.cy-k*M.tub.rx*dsin(M.tub.th))<3.2);
+ // the toy railway is flat, but nothing except the train belongs on the rails
+ const onTrack=(x,y,d)=>{const t=M.track;if(!t)return false;const u=(x-t.cx)/t.rx,v=(y-t.cy)/t.ry,q=dhyp(u,v)||1;return dhyp(x-t.cx-u/q*t.rx,y-t.cy-v/q*t.ry)<d};
+ const fits=p=>{for(const i of propTiles(N,p,.04)){const x=i%N,y=(i-x)/N;
+   if(M.pass[i]!==1)return false;
+   if(M.starts.some(s=>Math.abs(x-s.x)<=5&&Math.abs(y-s.y)<=5))return false;
+   if(M.expos.some(e=>dhyp(x-Math.floor(e.x),y-Math.floor(e.y))<3.4))return false;
+   if(M.nodes.some(n=>dhyp(x+.5-n.x,y+.5-n.y)<2))return false;
+   if(M.nests.some(n=>dhyp(x+.5-n.x,y+.5-n.y)<1.2))return false;
+   if(M.barricades.some(b=>b.x===x&&b.y===y)||nearPool(x+.5,y+.5)||inGate(x+.5,y+.5)||(p.t!=='traincar'&&onTrack(x+.5,y+.5,.8)))return false;}
+  return true};
+ const mirProp=p=>Object.assign({},p,{x:N-p.x,y:N-p.y},p.len?{ang:p.ang+Math.PI}:{});
+ const fitsPair=p=>fits(p)&&fits(mirProp(p));
+ // a lone prop's spot: pickSpot until one fits, or null
+ const pickFit=(t,r,rMin,rMax,clearNode,startD)=>{for(let k=0;k<24;k++){const q=pickSpot(rMin,rMax,clearNode,startD);if(q&&!nearExpo(q.x,q.y,3.6+r)&&fits({t,x:q.x,y:q.y,r}))return q}return null};
+ // room for a nest: its own tile and the ring its mound spreads over
+ const nestRoom=(wx,wy)=>{const tx=Math.round(clamp(wx,4,N-5)),ty=Math.round(clamp(wy,4,N-5));
+  for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++)if(M.pass[(ty+y)*N+tx+x]!==1||TCH[(ty+y)*N+tx+x])return false;
+  if(inGate(tx+.5,ty+.5)||onTrack(tx+.5,ty+.5,1.6))return false;
+  if(M.kpool&&dhyp(tx+.5-M.kpool.cx,ty+.5-M.kpool.cy)<M.kpool.r+2)return false;
+  return M.nodes.every(n=>dhyp(n.x-tx-.5,n.y-ty-.5)>=2.6)};
+ /* v117: A PILE GIVES WAY TO THE CENTREPIECE. The centre cache is laid before the
+    pool, the bathtub or the coffee table, so a jittered pile used to land inside
+    one, and trucks drove through the wall to reach it. Now the centrepiece goes
+    down and any pile it touches (or that fails `ok`) steps to the nearest free
+    ground, outward from `at` first. No rnd(). */
+ const shift=(at,ok)=>{for(const nd of M.nodes){
+   const bad=(x,y)=>{for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const tx=Math.floor(x)+i,ty=Math.floor(y)+j;
+     if(dhyp(tx+.5-x,ty+.5-y)<1.6&&M.solid[ty*N+tx])return true}
+    return !ok(x,y)||M.nodes.some(o=>o!==nd&&dhyp(o.x-x,o.y-y)<1.9)||M.nests.some(o=>dhyp(o.x-x,o.y-y)<1.9)};
+   if(!bad(nd.x,nd.y))continue;
+   const a0=datan2(nd.y-at.y,nd.x-at.x),home=M.expos.find(e=>dhyp(e.x-nd.x,e.y-nd.y)<2.6);let to=null;   // an expansion's own pile stays in its pocket
+   for(let r=.5;r<=9&&!to;r+=.5)for(let k=0;k<16&&!to;k++){const a=a0+((k+1)>>1)*(k&1?1:-1)*.3927,x=nd.x+dcos(a)*r,y=nd.y+dsin(a)*r;
+    if(!inB(x-2,y-2)||!inB(x+2,y+2)||bad(x,y)||tooCloseStart(x,y,5.5)||M.expos.some(e=>e===home?dhyp(e.x-x,e.y-y)>3:dhyp(e.x-x,e.y-y)<4.6)||M.nodes.some(o=>o!==nd&&dhyp(o.x-x,o.y-y)<2.8)||M.nests.some(o=>dhyp(o.x-x,o.y-y)<2.6))continue;
+    to={x,y};}
+   if(!to)continue;
+   for(let y=Math.floor(nd.y)-1;y<=nd.y+1;y++)for(let x=Math.floor(nd.x)-1;x<=nd.x+1;x++)if(dhyp(x+.5-nd.x,y+.5-nd.y)<=1&&!M.solid[y*N+x])M.pass[y*N+x]=1;
+   nd.x=to.x;nd.y=to.y;for(const o of M.nodes)block(o.x,o.y,1);}};
+ // ...and so does a guard nest: it walks round its expansion to the side away from `at`
+ const nestsAside=(at,bad)=>{for(const n of M.nests){if(!bad(n))continue;
+   const e=M.expos.reduce((a,b)=>dhyp(b.x-n.x,b.y-n.y)<dhyp(a.x-n.x,a.y-n.y)?b:a),a=datan2(e.y-at.y,e.x-at.x);
+   for(let k=0;k<14;k++){const b=a+((k+1)>>1)*(k&1?1:-1)*.45,to={x:Math.round(e.x+dcos(b)*4.2)+.5,y:Math.round(e.y+dsin(b)*4.2)+.5};
+    if(bad(to)||!nestRoom(to.x-.5,to.y-.5))continue;
+    M.pass[Math.floor(n.y)*N+Math.floor(n.x)]=M.solid[Math.floor(n.y)*N+Math.floor(n.x)]?0:1;
+    n.x=to.x;n.y=to.y;M.pass[Math.floor(n.y)*N+Math.floor(n.x)]=0;break;}}};
+ const onSolid=n=>{for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++)if(M.solid[(Math.floor(n.y)+y)*N+Math.floor(n.x)+x])return true;return false};
  // standard resource piles now hold DOUBLE their original plastic/electricity.
  const node=(t,x,y,amt)=>{x=clamp(x,3,N-4);y=clamp(y,3,N-4);amt*=2;M.nodes.push({t,x:x+.5,y:y+.5,amt,max:amt});block(x+.5,y+.5,1)};
  // jitter helper: nudge an anchor a few tiles in a random direction. Used so the
@@ -338,7 +400,7 @@ function makeMap(key,seed){
       land on free tiles. */
    const tileFree=(x2,y2)=>{const tx=Math.round(clamp(x2,4,N-5)),ty=Math.round(clamp(y2,4,N-5));
     return !M.nests.some(n2=>n2.x===tx+.5&&n2.y===ty+.5)};
-   const usable=(s2)=>!!s2&&!nearExpo(N-s2.x,N-s2.y,7)&&tileFree(s2.x,s2.y)&&tileFree(N-s2.x,N-s2.y);
+   const usable=(s2)=>!!s2&&!nearExpo(N-s2.x,N-s2.y,7)&&tileFree(s2.x,s2.y)&&tileFree(N-s2.x,N-s2.y)&&nestRoom(s2.x,s2.y)&&nestRoom(N-s2.x,N-s2.y);   // v117: and not on a decoration
    let sp=null;
    for(let a3=0;a3<24&&!sp;a3++){
     // the last third of the ladder widens the annulus and eases the node/start
@@ -373,9 +435,10 @@ function makeMap(key,seed){
  const looseProps=(t,n,lo,span,r,o)=>{
   const art=propArtR(t,r,o&&o.sc);
   for(let i=0;i<n;i++){
-   let px=0,py=0;   // all four call sites scatter over the same square band on both axes
-   for(let k2=0;k2<8;k2++){px=lo+rnd()*span;py=lo+rnd()*span;if(farPropArt(px,py,art))break;}
-   prop(t,px,py,r,typeof o==='function'?o():o);
+   // every call site scatters over the same square band on both axes. v117: these are solid now, so one that fits nowhere is not laid
+   let at=null;
+   for(let k2=0;k2<40&&!at;k2++){const px=lo+rnd()*span,py=lo+rnd()*span;if((k2>=24||farPropArt(px,py,art))&&fits({t,x:px,y:py,r}))at={x:px,y:py};}
+   if(at)prop(t,at.x,at.y,r,typeof o==='function'?o():o);
   }
  };
  /* v103: a fixed-corner mirrored pair, walked along a deterministic ladder until
@@ -389,13 +452,13 @@ function makeMap(key,seed){
   /* two passes down the same ladder: clear of the pockets AND of art already
      standing, then clear of the pockets alone. A pot drawn tight against the
      garden hose is a smaller defect than a map with one pot instead of two. */
-  for(const wantArt of [true,false])for(const d of LAD){
-   const x=x0+d,y=y0;
+  for(const wantArt of [true,false])for(const e of [0,2,-2,4,-4])for(const d of LAD){   // v117: a pot is fussier about its ground now, so the ladder steps both ways
+   const x=x0+d,y=y0+e;
    if(!inB(x,y)||nearExpo(x,y,3.6+r)||nearExpo(N-x,N-y,3.6+r))continue;
+   if(!fitsPair({t,x,y,r}))continue;   // v117
    if(wantArt&&(!farPropArt(x,y,art)||!farPropArt(N-x,N-y,art)))continue;
    prop(t,x,y,r);prop(t,N-x,N-y,r);return;
   }
-  prop(t,x0,y0,r);prop(t,N-x0,N-y0,r);   // never expected: keep the classic spot
  };
  // place a symmetric pair of small blocking props (rocks/cans/etc.).
  const propPairs=(t,count,r,rMin,rMax,o)=>{
@@ -405,40 +468,37 @@ function makeMap(key,seed){
    // of silently dropping the whole pair (this cost some maps their themed props)
    let sp=null;
    for(let a3=0;a3<12&&!sp;a3++){const s2=pickSpot(rMin,rMax,2.4,12,{art});
-    if(s2&&!nearExpo(N-s2.x,N-s2.y,3.6+r))sp=s2;}
+    if(s2&&!nearExpo(s2.x,s2.y,3.6+r)&&!nearExpo(N-s2.x,N-s2.y,3.6+r)&&fitsPair(Object.assign({t,x:s2.x,y:s2.y,r},o||{})))sp=s2;}
    /* v103: same fallback rule as everywhere else - a prop drawn tight against a
       neighbour beats a prop the map never got. This is the ladder that keeps the
       Living Room's sofa set and the Desk's clutter at full count. */
-   for(let a3=0;a3<8&&!sp;a3++){const s2=pickSpot(rMin,rMax,2.4,12);
-    if(s2&&!nearExpo(N-s2.x,N-s2.y,3.6+r))sp=s2;}
+   for(let a3=0;a3<16&&!sp;a3++){const s2=pickSpot(rMin,rMax,2.4,12);
+    if(s2&&!nearExpo(s2.x,s2.y,3.6+r)&&!nearExpo(N-s2.x,N-s2.y,3.6+r)&&fitsPair(Object.assign({t,x:s2.x,y:s2.y,r},o||{})))sp=s2;}
    if(!sp)continue;
    prop(t,sp.x,sp.y,r,o);const m=mir(sp.x,sp.y);prop(t,m.x,m.y,r,o);}
  };
  // a symmetric pair of thin blocking line-props (sticks/pencils) at a random angle.
  const lineProps=(t,count,len,r,rMin,rMax,sc)=>{
   sc=sc||1; // v36: uniform scale for scaled line-props (Desk pencils)
+  const L=len*sc;
   for(let i=0;i<count;i++){
-   // v25.1: retry the pick when the MIRROR spot clips an expansion pocket instead
-   // of silently dropping the pair (the kitchen dish rack vanished on some seeds)
-   let sp=null;
-   for(let a3=0;a3<12&&!sp;a3++){const s2=pickSpot(rMin,rMax,2,12,{art:propArtR(t,r,sc)});
-    if(s2&&!nearExpo(N-s2.x,N-s2.y,7))sp=s2;}
-   for(let a3=0;a3<8&&!sp;a3++){const s2=pickSpot(rMin,rMax,2,12);   // v103 fallback, as propPairs
-    if(s2&&!nearExpo(N-s2.x,N-s2.y,7))sp=s2;}
+   /* v25.1: retry the pick when the MIRROR spot clips an expansion pocket instead
+      of silently dropping the pair. v103: the first dozen picks keep the ORIGIN
+      clear of other art, the rest settle for less, and the prop turns in place
+      until its far end is on the board (it used to be painted out past the rim).
+      v117: and until every tile along its whole length is free, at both ends of
+      the map. The pick only ever tested the origin, and a pencil reaches eight
+      tiles from there: one in seven came down across a plastic pile. */
+   let sp=null,ang=0;
+   for(let a3=0;a3<36&&!sp;a3++){
+    const s2=pickSpot(rMin,rMax,2,12,a3<12?{art:propArtR(t,r,sc)}:null);
+    if(!s2||nearExpo(N-s2.x,N-s2.y,7))continue;
+    ang=rnd()*Math.PI;
+    for(let k2=0;k2<12;k2++,ang+=Math.PI/6)if(inB(s2.x+dcos(ang)*L,s2.y+dsin(ang)*L)&&fitsPair({t,x:s2.x,y:s2.y,r:0,len,ang,sc})){sp=s2;break}
+   }
    if(!sp)continue;
-   /* v74: the capsule radius is the drawn limb's half-thickness, via PROP_BLK */
-   const br=propBlkR(t,r,sc);
-   /* v103: the pick only ever tested the prop's ORIGIN, and a line prop is drawn
-      len*sc tiles long from there - so a pencil picked near the rim was painted
-      out past the board's own edge, the garden hose's defect one layer down.
-      Rotate until the far end lands on the board too. The mirror sits at N-x,N-y
-      pointing back along ang+PI, so ITS far end is the point mirror of this one
-      and inB is symmetric about the centre: testing one end tests both. The walk
-      consumes no rnd(), so it shifts nothing downstream. */
-   let ang=rnd()*Math.PI;const L=len*sc;
-   for(let k2=0;k2<12&&!inB(sp.x+dcos(ang)*L,sp.y+dsin(ang)*L);k2++)ang+=Math.PI/6;
-   const po=sc!==1?{len,ang,sc}:{len,ang};prop(t,sp.x,sp.y,0,po);if(br>0)blockLine(M,sp.x,sp.y,len*sc,ang,br);
-   const m=mir(sp.x,sp.y),po2=sc!==1?{len,ang:ang+Math.PI,sc}:{len,ang:ang+Math.PI};prop(t,m.x,m.y,0,po2);if(br>0)blockLine(M,m.x,m.y,len*sc,ang+Math.PI,br);}
+   const po={len,ang};if(sc!==1)po.sc=sc;
+   prop(t,sp.x,sp.y,0,po);const m=mir(sp.x,sp.y);prop(t,m.x,m.y,0,Object.assign({},po,{ang:ang+Math.PI}));}
  };
  // ---- LANE DISRUPTORS ----
  // a point a fraction `t` of the way from a base toward map centre, nudged `perp`
@@ -472,18 +532,20 @@ function makeMap(key,seed){
        annulus these midpoints sit in - which is where every remaining hazard clip
        was coming from. Later attempts step further off the lane rather than
        giving up: still a lane hazard, just not laid through the milk. */
-    for(let k2=0;k2<8&&!a;k2++){const q=lanePoint(base,0.36+rnd()*(0.12+k2*.04),(rnd()*2-1)*(3.5+k2*1.1));
+    for(let k2=0;k2<20&&!a;k2++){const q=lanePoint(base,0.36+rnd()*(0.12+Math.min(k2,7)*.04),(rnd()*2-1)*(3.5+Math.min(k2,7)*1.1));
      const g=Math.min(fldGap(q.x,q.y,H2,rx,ry),fldGap(N-q.x,N-q.y,H2,rx,ry));
      if(g>bg){bg=g;best=q}
      if(g>=0)a=q;}
     if(!a)a=best;
     field(H2,a.x,a.y,rx,ry);const m=mir(a.x,a.y);field(H2,m.x,m.y,rx,ry);}
    // a wildlife nest (ant hill or beehive) guarding the mid-lane
-   {const sp=rnd()<.5?'ant':'bee';const a=lanePoint(base,0.38+rnd()*0.06,(rnd()*2-1)*2.5);
-    if(!nearExpo(a.x,a.y,6.5)&&!nearExpo(N-a.x,N-a.y,6.5)){nest(sp,a.x,a.y,5.2,sp==='ant'?4:3);const m=mir(a.x,a.y);nest(sp,m.x,m.y,5.2,sp==='ant'?4:3);}}
+   {const sp=rnd()<.5?'ant':'bee';let a=null;
+    for(let k2=0;k2<16&&!a;k2++){const q=lanePoint(base,0.38+rnd()*0.06,(rnd()*2-1)*(2.5+k2*.4));if(!nearExpo(q.x,q.y,6.5)&&!nearExpo(N-q.x,N-q.y,6.5)&&nestRoom(q.x,q.y)&&nestRoom(N-q.x,N-q.y))a=q;}   // v117: on open ground
+    if(a){nest(sp,a.x,a.y,5.2,sp==='ant'?4:3);const m=mir(a.x,a.y);nest(sp,m.x,m.y,5.2,sp==='ant'?4:3);}}
    // sometimes a hard blocker prop right in the path to force a detour
-   if(blocker&&rnd()<.7){const a=lanePoint(base,0.40+rnd()*0.08,(rnd()*2-1)*4);
-    if(!nearExpo(a.x,a.y,5)&&!nearExpo(N-a.x,N-a.y,5)){prop(blocker,a.x,a.y,1.3);const m=mir(a.x,a.y);prop(blocker,m.x,m.y,1.3);}}
+   if(blocker&&rnd()<.7){let a=null;
+    for(let k2=0;k2<12&&!a;k2++){const q=lanePoint(base,0.40+rnd()*0.08,(rnd()*2-1)*(4+k2*.6));if(!nearExpo(q.x,q.y,5)&&!nearExpo(N-q.x,N-q.y,5)&&fitsPair({t:blocker,x:q.x,y:q.y,r:1.3}))a=q;}   // v117
+    if(a){prop(blocker,a.x,a.y,1.3);const m=mir(a.x,a.y);prop(blocker,m.x,m.y,1.3);}}
   }
  };
  // ---- v66: THE DIRECT BASE<->BASE LANES ----
@@ -505,7 +567,7 @@ function makeMap(key,seed){
   for(const pair of [[M.starts[0],M.starts[2]],[M.starts[0],M.starts[3]]]){
    const a=pair[0],b=pair[1];
    {const rx=4.2+rnd()*1.2,ry=3.0+rnd();let p=null,best=null,bg=-1e9;   // v103: as laneClutter above
-    for(let k2=0;k2<8&&!p;k2++){const q=edgePoint(a,b,0.26+rnd()*(0.12+k2*.04),(rnd()*2-1)*(3.5+k2*1.1));
+    for(let k2=0;k2<20&&!p;k2++){const q=edgePoint(a,b,0.26+rnd()*(0.12+Math.min(k2,7)*.04),(rnd()*2-1)*(3.5+Math.min(k2,7)*1.1));
      if(nearExpo(q.x,q.y,6)||nearExpo(N-q.x,N-q.y,6))continue;
      const g=Math.min(fldGap(q.x,q.y,H3,rx,ry),fldGap(N-q.x,N-q.y,H3,rx,ry));
      if(g>bg){bg=g;best=q}
@@ -526,7 +588,7 @@ function makeMap(key,seed){
   let placed=0,guard=0;
   while(placed<half&&guard++<600){
    const tx=3+Math.floor(rnd()*(N-6)),ty=3+Math.floor(rnd()*(N-6));
-   if(M.pass[ty*N+tx]!==1)continue;            // never bury one under a blocker (unreachable)
+   if(M.pass[ty*N+tx]!==1||TCH[ty*N+tx]||TCH[(N-1-ty)*N+N-1-tx])continue;   // never bury one under a blocker (unreachable)
    if(tooCloseStart(tx+.5,ty+.5,MINE_KEEPOUT))continue;
    if(nearExpo(tx+.5,ty+.5,4.5))continue;    // v25: no mines inside expansion pockets
    if(!farNode(tx+.5,ty+.5,2.6))continue;
@@ -559,7 +621,7 @@ function makeMap(key,seed){
   let placed=0,guard=0;
   while(placed<pairs&&guard++<200){
    const a=rnd()*6.283,r=4+rnd()*6,tx=Math.floor(c+dcos(a)*r),ty=Math.floor(c+dsin(a)*r),mx=tx+.5,my=ty+.5;
-   if(M.pass[ty*N+tx]!==1||nearExpo(mx,my,4.5)||!farNode(mx,my,2.6)||!farMine(mx,my))continue;
+   if(M.pass[ty*N+tx]!==1||TCH[ty*N+tx]||TCH[(N-1-ty)*N+N-1-tx]||nearExpo(mx,my,4.5)||!farNode(mx,my,2.6)||!farMine(mx,my))continue;
    const m=mir(mx,my);
    if((Math.abs(mx-m.x)<3&&Math.abs(my-m.y)<3)||!farMine(m.x,m.y)||M.pass[Math.floor(m.y)*N+Math.floor(m.x)]!==1)continue;
    M.mines.push({x:mx,y:my,live:true},{x:m.x,y:m.y,live:true});
@@ -574,24 +636,26 @@ function makeMap(key,seed){
  // Every rejection reason lives here and nowhere else: map border, tiles already
  // blocked, 10 tiles clear of any start, expansion pockets, 2.4 clear of a node,
  // and no duplicate tile.
- const barrTile=(tx,ty)=>{
-  if(tx<2||ty<2||tx>=N-2||ty>=N-2)return;
-  if(M.pass[ty*N+tx]!==1)return;             // skip tiles already blocked by props/etc.
-  if(tooCloseStart(tx+.5,ty+.5,10))return;
-  if(nearExpo(tx+.5,ty+.5,5))return;        // v25: keep expansion pockets clear
-  if(!farNode(tx+.5,ty+.5,2.4))return;
+ const barrFree=(tx,ty)=>{
+  if(tx<2||ty<2||tx>=N-2||ty>=N-2)return false;
+  if(M.pass[ty*N+tx]!==1||TCH[ty*N+tx])return false;   // skip tiles already blocked by props/etc.
+  if(tooCloseStart(tx+.5,ty+.5,10))return false;
+  if(nearExpo(tx+.5,ty+.5,5))return false;        // v25: keep expansion pockets clear
+  if(!farNode(tx+.5,ty+.5,2.4))return false;
   /* v103: pass===1 above only clears the prop's COLLISION radius, and a bookshelf
      is drawn wider than it blocks - which is how hedgehogs ended up standing
      inside one on 65 of 40 Living Room seeds. Ask the art. */
-  if(!farPropArt(tx+.5,ty+.5,0))return;
+  if(!farPropArt(tx+.5,ty+.5,0)||nearPool(tx+.5,ty+.5)||onTrack(tx+.5,ty+.5,.9))return false;
+  if(M.nests.some(n=>dhyp(n.x-tx-.5,n.y-ty-.5)<1.2))return false;   // v117: nor on the skirt of a nest's mound
   /* v107: nothing is laid INSIDE the bathtub. Its floor is open ground (that is the
      point of the gates) and the scatter annulus crosses it, so a hedgehog cluster
      landed in the tub on most seeds - read in a real frame. M.tub exists on the
      Bathroom alone, so no other layout moves. */
-  if(M.tub&&tubInside(M.tub,tx+.5,ty+.5))return;
-  if(M.barricades.some(b=>b.x===tx&&b.y===ty))return;
-  M.barricades.push({x:tx,y:ty});
+  if(M.tub&&tubInside(M.tub,tx+.5,ty+.5))return false;
+  if(M.barricades.some(b=>b.x===tx&&b.y===ty))return false;
+  return true;
  };
+ const barrTile=(tx,ty)=>{if(barrFree(tx,ty))M.barricades.push({x:tx,y:ty});};
  /* v103 owner pass: barrCluster scattered with no memory of ITSELF, so a cluster
     routinely landed two tiles from one already down and the pair read as a single
     long arc of hedgehogs - "reduce and spread out the random arcs". BARR_SEP is
@@ -635,23 +699,43 @@ function makeMap(key,seed){
     the middle as well. The roadblock's JOB survives (neither side beelines down an
     open lane), and it is the one map where the dark hedgehogs sit on bright grass,
     which is what made the same density read as clutter there. */
+ /* v117: a roadblock may no longer run through a decoration, so roll it up to three
+    times and lay the one that loses the fewest tiles. */
+ const barrBest=(roll)=>{let to=null,bn=-1;
+  for(let k=0;k<3;k++){const q=roll(),dx=dcos(q[2]),dy=dsin(q[2]);let n=0;
+   for(let i=0;i<q[3];i++){const off=i-(q[3]-1)/2,tx=Math.round(q[0]+dx*off),ty=Math.round(q[1]+dy*off);n+=(barrFree(tx,ty)?1:0)+(barrFree(N-1-tx,N-1-ty)?1:0)}
+   if(n>bn){bn=n;to=q}if(n===q[3]*2)break}
+  barrLine(to[0],to[1],to[2],to[3]);};
  const laneBarr=(at)=>{
   // angle of the vector perpendicular to a->b
   const across=(a,b)=>datan2(b.x-a.x,-(b.y-a.y));
   for(const pair of [[M.starts[0],M.starts[2]],[M.starts[0],M.starts[3]]]){
    const a=pair[0],b=pair[1];
    for(const t of at){
-    const p=edgePoint(a,b,t,(rnd()*2-1)*3);
-    barrLine(p.x,p.y,across(a,b)+(rnd()-.5),4+Math.floor(rnd()*3));
+    barrBest(()=>{const p=edgePoint(a,b,t,(rnd()*2-1)*3);return [p.x,p.y,across(a,b)+(rnd()-.5),4+Math.floor(rnd()*3)]});
    }
   }
   // one across each through-centre diagonal, just short of the middle
   for(const base of [M.starts[0],M.starts[2]]){
-   const p=lanePoint(base,0.52+rnd()*0.1,(rnd()*2-1)*3);
-   barrLine(p.x,p.y,across(base,{x:c,y:c})+(rnd()-.5),4+Math.floor(rnd()*3));
+   barrBest(()=>{const p=lanePoint(base,0.52+rnd()*0.1,(rnd()*2-1)*3);return [p.x,p.y,across(base,{x:c,y:c})+(rnd()-.5),4+Math.floor(rnd()*3)]});
   }
  };
+ shift({x:c,y:c},()=>true);   // v117: and no pile was ever meant to stand in another, or in a nest
  if(key==='backyard'){
+  /* v25: an inflatable kiddie pool is the garden's centrepiece water hazard (the
+     ring and water are painted by renderTerrain, the pool itself by the 3D view).
+     v117 (owner pass): SOLID TO THE RIM, AND FIRST ON THE LAWN. It used to be
+     filled in last, around whatever stood there: every tile within 2.5 of a pile
+     was skipped, the centre cache puts five piles there, and over half the pool
+     was dry land with batteries standing in it. Now it is laid before anything
+     else on this map, it slides toward the middle until no expansion pocket or
+     nest is in its way, and the piles step back to leave a lane round the rim. */
+  {const jx=(rnd()-.5)*4,jy=(rnd()-.5)*4,pr2=3.8+rnd()*.5,R=pr2+POOL_RIM;let pcx=c,pcy=c;
+   for(let k=1;k>=0;k-=.125)if(M.expos.every(e=>dhyp(e.x-c-jx*k,e.y-c-jy*k)>=R+3.6)){pcx=c+jx*k;pcy=c+jy*k;break}
+   M.kpool={cx:pcx,cy:pcy,r:pr2,duckA:rnd()*6.28};KEEP.push({x:pcx,y:pcy,r:pr2+1.5});   // v103: no bramble over the paddling pool
+   nestsAside(M.kpool,n=>dhyp(n.x-pcx,n.y-pcy)<R+2);
+   stampPool(M);
+   shift(M.kpool,(x,y)=>dhyp(x-pcx,y-pcy)>=R+2.1);}   // R+2.1: a pile, and a lane one tile wide between it and the ring
   // garden hose snakes across the map with a randomized wave each game
   /* v103: the wave was centred on a FIXED y of 6 while its amplitude rolls up to
      16, so a third of every seed's hose was laid ten tiles off the north edge -
@@ -660,7 +744,11 @@ function makeMap(key,seed){
      the wave on its own amplitude is the whole fix: the trough now clears the
      edge whatever the roll, and the hose keeps its shape and its length. */
   {const hp=rnd()*6.28,ha=.9+rnd()*.9,amp=8+rnd()*8,yc=amp+5;
-   for(let t=0;t<=1.001;t+=.05){const x=14+(N-28)*t,y=yc+amp*dsin(t*Math.PI*ha+hp)+t*6;prop('hose',x,y,1.1)}}
+   for(let t=0;t<=1.001;t+=.05){const x=14+(N-28)*t,y=yc+amp*dsin(t*Math.PI*ha+hp)+t*6;
+    /* v117: a coil that would lie in the pool or on a pile is laid a pace or two to one side */
+    if(nearExpo(x,y,4.7))continue;
+    const dy=[0,1.2,-1.2,2.4,-2.4].find(d=>!nearExpo(x,y+d,4.7)&&fits({t:'hose',x,y:y+d,r:1.1}));
+    if(dy!=null)prop('hose',x,y+dy,1.1)}}
   // two terracotta pots, mirrored corners (orientation randomized)
   {const f=rnd()<.5?1:-1;cornerPair('pot',16,(f>0?N-22:22),2.4);}
   // scattered cosmetic marbles
@@ -696,19 +784,6 @@ function makeMap(key,seed){
   scatter('dandy',26,{s0:.7,sr:.5});
   scatter('bone',3,{x0:10,x1:N-10,y0:10,y1:N-10,s0:.8,sr:.4,extra:r=>({a:r()*6.28})});
   // --- terrain hazards (organic, randomized, balanced) ---
-  // v25: an inflatable kiddie pool is the garden's centrepiece water hazard (the
-  // ring & water are painted by renderTerrain; the tiles under it are real water)
-  {const pcx=c+(rnd()-.5)*4,pcy=c+(rnd()-.5)*4,pr2=3.8+rnd()*.5;
-   M.kpool={cx:pcx,cy:pcy,r:pr2,duckA:rnd()*6.28};KEEP.push({x:pcx,y:pcy,r:pr2+1.5});   // v103: no bramble over the paddling pool
-   for(let y=Math.max(0,Math.floor(pcy-pr2-1));y<=Math.min(N-1,Math.ceil(pcy+pr2+1));y++)
-   for(let x=Math.max(0,Math.floor(pcx-pr2-1));x<=Math.min(N-1,Math.ceil(pcx+pr2+1));x++){
-    if(dhyp(x+.5-pcx,y+.5-pcy)>pr2)continue;
-    let skip=false;
-    for(const nd of M.nodes){if(Math.abs(x+.5-nd.x)<2.5&&Math.abs(y+.5-nd.y)<2.5){skip=true;break}}
-    if(!skip)for(const e2 of M.expos){if(Math.abs(x+.5-e2.x)<3.4&&Math.abs(y+.5-e2.y)<3.4){skip=true;break}}
-    if(skip)continue;
-    M.fld[y*N+x]=3;M.pass[y*N+x]=0;
-   }}
   // v66: bramble patches replace the old sandpits - thorns bog & prick anything
   // that wades in (code 2). The tall-grass thickets that used to sit here are gone
   // with code 1; the lane passes below carry the contested-ground hazards now.
@@ -728,7 +803,7 @@ function makeMap(key,seed){
   // sugar cubes (cosmetic-ish small blockers), randomized
   looseProps('sugar',4,8,N-16,1);
   // a cereal bowl somewhere off-centre
-  {const bp=pickSpot(8,16,4,14)||{x:c+2,y:c-12};prop('bowl',bp.x,bp.y,3.2);M.bowlAt={x:bp.x,y:bp.y};KEEP.push({x:bp.x,y:bp.y,r:3.6});}   // v103: no spill over the cereal bowl
+  {const bp=pickFit('bowl',3.2,8,16,4,14)||pickFit('bowl',3.2,6,20,3,12)||{x:c+2,y:c-12};prop('bowl',bp.x,bp.y,3.2);M.bowlAt={x:bp.x,y:bp.y};KEEP.push({x:bp.x,y:bp.y,r:3.6});}   // v103: no spill over the cereal bowl
   // spill puddles (cosmetic) at random spots
   {const a=pickSpot(10,22,4,14);if(a)puddle(a.x,a.y,2.2+rnd()*.6,'milk');const b=pickSpot(10,22,4,14);if(b)puddle(b.x,b.y,1.6+rnd()*.6,'juice');}
   M.board=reg({x:c-12,y:c+2,w:24,h:12});      // v103: fixed, so it is declared before the sheet of paper
@@ -784,11 +859,12 @@ function makeMap(key,seed){
   // v25: a wooden toy train loops the coffee table on the rug (track is painted by
   // renderTerrain; the engine & cars are real blocking cover on the ring)
   {const tc2=M.tableAt,trx=7.5,try2=4.8;M.track={cx:tc2.x,cy:tc2.y,rx:trx,ry:try2};
+   nestsAside(tc2,n=>onSolid(n)||onTrack(n.x,n.y,1.6));shift(tc2,(x,y)=>!onTrack(x,y,1.5));   // v117: off the table, and off the rails
    const a0=rnd()*6.28,hues=[8,120,210,45];
    // v25.1: a blocked spot no longer drops the car (trains used to lose cars, even
    // the engine); the car slides along the track until its spot is clear. carOk
    // mirrors prop()'s own expo clearance so a rejected prop() can't silently eat one.
-   const carOk=(px2,py2)=>!M.nodes.some(nd=>dhyp(nd.x-px2,nd.y-py2)<2.6)&&!nearExpo(px2,py2,4.5);
+   const carOk=(px2,py2)=>!M.nodes.some(nd=>dhyp(nd.x-px2,nd.y-py2)<2.6)&&!nearExpo(px2,py2,4.5)&&fits({t:'traincar',x:px2,y:py2,r:.9,rot:datan2(dcos(a2)*try2,-dsin(a2)*trx)});
    let a2=a0;
    for(let k2=0;k2<4;k2++){
     let tr2=0,px2=0,py2=0,got=false;
@@ -810,8 +886,12 @@ function makeMap(key,seed){
      if(farPropArt(q.x,q.y,1.9)&&farPropArt(N-q.x,N-q.y,1.9))return q;}
     return p0};
    const forts=[fortAt(M.starts[0]),fortAt(M.starts[2])];
-   for(const fo of forts){
+   for(let fo of forts){
     const ang=rnd()*Math.PI,dx=dcos(ang),dy=dsin(ang);
+    // v117: the whole wall and its mirror have to stand on free ground, so it steps sideways until they do
+    {const ok=q=>[-1,0,1].every(i=>fitsPair({t:'blocks',x:q.x+dx*i*1.4,y:q.y+dy*i*1.4,r:.7}));
+     let to=null;for(let r=0;r<=8&&!to;r+=1)for(let k=0;k<8&&!to;k++){const q={x:fo.x+dcos(k*.785)*r,y:fo.y+dsin(k*.785)*r};if(ok(q))to=q}
+     if(!to)continue;fo=to;}
     for(let i=-1;i<=1;i++)prop('blocks',fo.x+dx*i*1.4,fo.y+dy*i*1.4,0.7,{hue:[0,40,210][i+1],rot:rnd()*0.6});
     const m=mir(fo.x,fo.y);
     for(let i=-1;i<=1;i++)prop('blocks',m.x+dx*i*1.4,m.y+dy*i*1.4,0.7,{hue:[0,40,210][i+1],rot:rnd()*0.6});
@@ -854,6 +934,7 @@ function makeMap(key,seed){
    const nearTwr=a2=>{for(let k2=0;k2<4;k2++){let d2=Math.abs(a2-(Math.PI/4+k2*Math.PI/2));d2=Math.min(d2,Math.PI*2-d2);if(d2<.15)return true}return false};
    for(let a=off;a<Math.PI*2+off;a+=.15){const aa=a%(Math.PI*2);if(gate(aa)||nearTwr(aa))continue;prop('wall',c+dcos(aa)*R,c+dsin(aa)*R,1)}
    for(let k2=0;k2<4;k2++){const a2=Math.PI/4+k2*Math.PI/2;prop('tower',c+dcos(a2)*R,c+dsin(a2)*R,1.7)}
+   nestsAside({x:c,y:c},onSolid);shift({x:c,y:c},()=>true);   // v117
    M.moat={cx:c,cy:c,r:R+2.1};KEEP.push({x:c,y:c,r:M.moat.r});}   // v103: no pit over the fortress
   // v25.1: the keep centrepiece walks a deterministic candidate ring; its old fixed
   // north spot always sat inside the north mid-expansion clearance, so it NEVER
@@ -862,7 +943,7 @@ function makeMap(key,seed){
    for(const kRad of [13,14.5,16]){
     for(const kA of [5,7,3,1,6,4,2,0]){ // NW,NE,SW,SE first, then cardinals
      const a2=kA*Math.PI/4,kx=c+dcos(a2)*kRad,ky=c+dsin(a2)*kRad;
-     if(!inB(kx,ky)||tooCloseStart(kx,ky,10)||nearExpo(kx,ky,6.6))continue;
+     if(!inB(kx,ky)||tooCloseStart(kx,ky,10)||nearExpo(kx,ky,6.6)||!fits({t:'keep',x:kx,y:ky,r:3}))continue;
      prop('keep',kx,ky,3);KEEP.push({x:kx,y:ky,r:3.4});kOk=true;break;   // v103: and no pit over the keep
     }
     if(kOk)break;
@@ -879,7 +960,7 @@ function makeMap(key,seed){
   propPairs('tower',1,1.7,12,24);
   propPairs('shellp',1,.8,8,22);
   // a buried dino somewhere off to one side
-  {const dp=pickSpot(10,20,3,14)||{x:18,y:28};prop('dino',dp.x,dp.y,2.2);}
+  {const dp=pickFit('dino',2.2,10,20,3,14)||pickFit('dino',2.2,8,24,2,12);if(dp)prop('dino',dp.x,dp.y,2.2);}
   patchAt(()=>({x:8+rnd()*(N-22),y:8+rnd()*(N-20),w:11+rnd()*4,h:8+rnd()*3,fill:'rgba(186,142,82,.5)',stroke:'rgba(130,96,52,.4)'}));
   scatter('pebble',60,{s0:.3,sr:.5});
   // v25: beach toys & tide-pool treasures
@@ -939,14 +1020,15 @@ function makeMap(key,seed){
       pocket-clearing pass at the foot of makeMap (radius sqrt(11), 3.32): a rim
       tile inside it would be handed back and the seal broken, so 3.45 is the
       refusal here and the flood-fill in tail_v107 proves the seal. */
-   const rimSeg=(x,y,o)=>{if(M.expos.some(e=>dhyp(e.x-x,e.y-y)<3.45))return;M.props.push({t:'tubrim',x,y,r:.01,a:o});
-    const tx=Math.floor(x),ty=Math.floor(y);if(tx>=0&&ty>=0&&tx<N&&ty<N)M.pass[ty*N+tx]=0;block(x,y,propBlkR('tubrim',.01));};
+   const rimSeg=(x,y,o)=>{if(M.expos.some(e=>dhyp(e.x-x,e.y-y)<3.45))return;M.props.push({t:'tubrim',x,y,r:.01,a:o,rot:o});
+    const tx=Math.floor(x),ty=Math.floor(y);if(tx>=0&&ty>=0&&tx<N&&ty<N)M.pass[ty*N+tx]=0;block(x,y,propBlkR('tubrim',.01));own(M.props[M.props.length-1]);};
    for(let a=off;a<Math.PI*2+off;a+=.10){const aa=a%(Math.PI*2);if(gate(aa))continue;const q=tubPt(aa);
     rimSeg(q.x,q.y,datan2(RY*dcos(aa),-RX*dsin(aa))+TH)}   // the tangent is the segment's long side
    M.tub={cx:c,cy:c,rx:RX,ry:RY,th:TH,drainA:rnd()*6.28};KEEP.push({x:c,y:c,r:RX+2});   // no spill laid over the tub
+   nestsAside(M.tub,onSolid);shift(M.tub,(x,y)=>dhyp(x-c,y-c)>RX+2||tubInside(M.tub,x,y));   // v117: a pile stands in the tub, not in its wall
    // the rubber duck sits in the tub, on the first spot around the drain that is clear of the cache
    {let put=false;for(let k2=0;k2<12&&!put;k2++){const a2=rnd()*6.28,u=RX*.5*dcos(a2),v=RY*.5*dsin(a2),dx2=c+u*ct-v*st,dy2=c+u*st+v*ct;
-     if(farNode(dx2,dy2,2.4)&&farPropArt(dx2,dy2,.6)){prop('duck',dx2,dy2,.6,{rot:rnd()*6.28});put=true}}
+     if(farNode(dx2,dy2,2.4)&&farPropArt(dx2,dy2,.6)&&fits({t:'duck',x:dx2,y:dy2,r:.6,rot:0})){prop('duck',dx2,dy2,.6,{rot:rnd()*6.28});put=true}}
     if(!put)prop('duck',c,c,0);}}   // never expected: draw it non-blocking rather than lose it
   // the tub's own square goes into the region list first, so the mat and the towel are never laid across it
   reg({x:c-10,y:c-10,w:20,h:20});
@@ -1133,7 +1215,7 @@ function makeMap(key,seed){
   if(def.t2v2){mineField();midMines(MID_MINE_PAIRS);barrCluster(3);} // v107.1: plus the handful around the middle
   else{edgeClutter();mineField();barrCluster(lawn?3:7);laneBarr(lawn?[0.32,0.68]:[0.30,0.50,0.70]);}}
  // never block starts (clear passability AND any field hazards in a wide ring)
- for(const s of M.starts)for(let y=-5;y<=5;y++)for(let x=-5;x<=5;x++){const tx=s.x+x,ty=s.y+y;if(tx>=0&&ty>=0&&tx<N&&ty<N){M.pass[ty*N+tx]=1;M.fld[ty*N+tx]=0;}}
+ for(const s of M.starts)for(let y=-5;y<=5;y++)for(let x=-5;x<=5;x++){const tx=s.x+x,ty=s.y+y;if(tx>=0&&ty>=0&&tx<N&&ty<N&&!M.solid[ty*N+tx]){M.pass[ty*N+tx]=1;M.fld[ty*N+tx]=0;}}
  // drop any field/nest objects that overlap a start so the visuals match the cleared tiles
  M.fields=M.fields.filter(f=>!M.starts.some(s=>dhyp(f.cx-s.x,f.cy-s.y)<Math.max(f.rx,f.ry)*1.4+5));
  M.nests=M.nests.filter(ns=>!M.starts.some(s=>dhyp(ns.x-s.x,ns.y-s.y)<ns.r+5));
@@ -1142,7 +1224,7 @@ function makeMap(key,seed){
  for(const e of M.expos)for(let y=-3;y<=3;y++)for(let x=-3;x<=3;x++){
   if(x*x+y*y>11)continue;
   const tx=Math.floor(e.x)+x,ty=Math.floor(e.y)+y;
-  if(tx>=0&&ty>=0&&tx<N&&ty<N){M.pass[ty*N+tx]=1;M.fld[ty*N+tx]=0;}
+  if(tx>=0&&ty>=0&&tx<N&&ty<N&&!M.solid[ty*N+tx]){M.pass[ty*N+tx]=1;M.fld[ty*N+tx]=0;}   // v117: never a decoration's own ground
  }
  // clear nodes from start-clear pass (re-block)
  for(const nd of M.nodes)block(nd.x,nd.y,1);
@@ -1152,7 +1234,7 @@ function makeMap(key,seed){
   const nx=Math.floor(nd.x),ny=Math.floor(nd.y);
   for(let oy=-2;oy<=2;oy++)for(let ox=-2;ox<=2;ox++){
    const tx=nx+ox,ty=ny+oy;if(tx<0||ty<0||tx>=N||ty>=N)continue;
-   if(M.fld[ty*N+tx]===3){M.fld[ty*N+tx]=0;M.pass[ty*N+tx]=1;} // drain any water around a node
+   if(M.fld[ty*N+tx]===3){if(M.kpool&&M.solid[ty*N+tx]&&dhyp(tx+.5-M.kpool.cx,ty+.5-M.kpool.cy)<=M.kpool.r+1)continue;M.fld[ty*N+tx]=0;M.pass[ty*N+tx]=M.solid[ty*N+tx]?0:1;} // drain any water around a node
    else if(M.fld[ty*N+tx]&&Math.abs(ox)<=1&&Math.abs(oy)<=1)M.fld[ty*N+tx]=0; // clear slow/sand hazards immediately adjacent
   }
  }
@@ -1234,6 +1316,7 @@ function makeMap(key,seed){
    const isMirrorOfGone=p=>gone.some(g=>g.t===p.t&&Math.abs(g.x-(N-p.x))<1e-6&&Math.abs(g.y-(N-p.y))<1e-6);
    M.props=M.props.filter(p=>!drowned(p)&&!isMirrorOfGone(p));
   }}
+ stampSolid(M);   // v117: everything still standing is solid, whatever the passes above handed back
  // ---- seal unreachable pockets ----
  // flood the passable area from the start tiles using the SAME 8-way + no-corner-cut
  // rule the pathfinder uses, then block any passable tile the flood never reaches.
@@ -1283,7 +1366,6 @@ function makeMap(key,seed){
   return M.fld[ty*N+tx]!==3&&M.pass[ty*N+tx]===1;});
  return M;
 }
-function blockLine(M,x,y,len,ang,r){const cx=dcos(ang),cy=dsin(ang),R=Math.ceil(r),rr=(r+.5)*(r+.5),t0=-Math.max(.25,r),t1=len+Math.max(.25,r);for(let t=t0;t<=t1;t+=.34){const bx=Math.floor(x+cx*t),by=Math.floor(y+cy*t);for(let oy=-R;oy<=R;oy++)for(let ox=-R;ox<=R;ox++){if(ox*ox+oy*oy>rr)continue;const tx=bx+ox,ty=by+oy;if(tx>=0&&ty>=0&&tx<M.N&&ty<M.N)M.pass[ty*M.N+tx]=0}}} /* v36: dense 4-conn footprint over the full drawn extent (both stub ends), no diagonal gaps. v74: the stub overhang is a quarter tile, not .6, so a thin limb's ends do not outgrow its middle */
 
 /* One ground tile of the isometric board, in five fills: the diamond body, the
    two upper facets that catch the key light, and the two lower ones that fall to

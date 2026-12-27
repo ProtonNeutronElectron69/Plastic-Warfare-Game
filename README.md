@@ -90,7 +90,7 @@ playing against another person.
 This project has an unusually thorough safety net for a game of its size. The
 harness runs the real game code with the graphics stripped out, simulating
 thousands of turns of play across every map, mode and difficulty, and checks
-that the results come out identical every time. As of v116 it makes **7,222
+that the results come out identical every time. As of v117 it makes **7,304
 individual checks** across its five segments.
 
 That is what makes it safe to keep changing the game: if a change breaks
@@ -120,7 +120,26 @@ and there is no way to edit the wrong copy by accident.
 
 ## Version history
 
-The game is at **version 116**.
+The game is at **version 117**.
+
+**v117 — every battlefield is a real place now.** The Kitchen Counter, Sandbox
+Standoff, the Living Room, the Desk, the Bathroom Floor and the Attic all get the 3D
+look the Backyard got last time. Tiles have grout you can see, milk and grape juice
+sit in shiny puddles, the carpet has a pile, the sand has ripples and a wooden frame
+round it, and the bathtub is one smooth piece of enamel. Every decoration was
+rebuilt from its original drawing: the soda cans, the toaster, the sandcastles, the
+toy train on its track, the bookshelf, the shampoo, the trunks in the attic and
+about fifty more. Lamps light up at night. Backyard Brawl has its freshly mown
+stripes back.
+
+Decorations are solid now, too. Until this version soldiers and tanks could drive
+straight through gnomes, soda cans, lamps and letter blocks, and more than half of the
+Backyard's paddling pool was secretly dry land with batteries standing in it. Now
+ground units go round every one of them (helicopters still fly over), and piles,
+batteries, nests and roadblocks are never placed on top of one. The pool is solid right
+to its rim, and King of the Hill in the Backyard is fought over the lawn around it.
+Little things lying flat, such as grass, flowers, crumbs and crayons, can still be
+walked on. The download is 15.1 MB, up from 13.4. The classic look is still there behind the 🔊 speaker button.
 
 **v116 — the Backyard is a real place now.** Everything in Backyard Brawl is a
 solid 3D toy instead of a flat drawing: every soldier, tank and helicopter, every

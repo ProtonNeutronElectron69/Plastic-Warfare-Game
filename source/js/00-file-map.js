@@ -116,6 +116,7 @@
        placing models ............................................ v3Put, one instanced mesh per model and army
        the yard .................................................. v3BuildMap: ground, grass, water, props; decalEach
        one frame ................................................. light, pace, placing, and the two passes
+     THE 3D VIEW: THE OTHER SIX BATTLEFIELDS ..................... v117: V3_FLOOR / v3BuildRoom, the ground of every map but the Backyard
      MAIN LOOP ................................................... frame()
      FIELD MANUAL (setup-screen info panel) ...................... infoGround, infoFake, the showcase stage
      MENU BACKDROP (MENUBG) ...................................... the animated setup-screen backdrop

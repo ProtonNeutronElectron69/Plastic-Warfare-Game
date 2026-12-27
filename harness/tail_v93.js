@@ -89,10 +89,10 @@ const fs69 = require('fs');
   ok('T69.D and no external script, stylesheet or module import anywhere',
     html.indexOf('<script src') < 0 && html.indexOf('<link rel="stylesheet"') < 0 && html.indexOf('import(') < 0);
   const order = fs69.readFileSync('../source/order.txt', 'utf8');
-  /* v116: the 3D view (25c, 25d) slid in behind the stage. Conscious growth: it
+  /* v116: the 3D view (25c, 25d, and 25e at v117) slid in behind the stage. Conscious growth: it
      reads what the stage and the band painters define, and the loop reads it. */
   ok('T69.D the stage ships between the 2d compositor and the main loop',
-    order.indexOf('25-post-processing.js\n25b-webgl.js\n25c-three.js\n25d-view3d.js\n26-frame.js') >= 0);
+    order.indexOf('25-post-processing.js\n25b-webgl.js\n25c-three.js\n25d-view3d.js\n25e-view3d-rooms.js\n26-frame.js') >= 0);
 }
 
 /* ---------- E: the stage's own discipline ---------- */

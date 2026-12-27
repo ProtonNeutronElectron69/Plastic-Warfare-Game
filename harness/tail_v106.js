@@ -84,7 +84,9 @@ section('T88.B v106: the three speed abilities spend TRAVEL, never a shot');
  ];
  for(const c of CASES){
   const p=bot106(106100);
-  const u=marcher106(p,c.key,20,20);
+  /* v117 moved every board, and on this seed a neutral hedgehog now stands two tiles
+     from 20,20, which a bot rightly counts as something to shoot. 16,45 is empty. */
+  const u=marcher106(p,c.key,16,45);
   aiTick(p);
   ok('T88.B '+c.name+' switches ON for a carrier crossing an empty map',u[c.f]===true);
  }

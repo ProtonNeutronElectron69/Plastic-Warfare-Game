@@ -48,6 +48,7 @@
 25b-webgl.js
 25c-three.js
 25d-view3d.js
+25e-view3d-rooms.js
 26-frame.js
 27-field-manual.js
 28-menu-backdrop.js

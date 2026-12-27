@@ -10,11 +10,12 @@ out in Python, which Blender turns into one smooth moulded piece.
 | `units.py` | All 26 units. Soldiers are posed figures on a moulded base; vehicles come apart into hull and turret so the turret can turn. |
 | `buildings.py` | All 19 buildings and walls, with the parts that move (radar dish, tower gun, turbine blades, windsock) as separate pieces. |
 | `yard.py` | The Backyard: gnome, pot, hose, soccer ball, picnic things, insects, nests, supplies, crates and flags. |
+| `rooms.py` | The other six maps: kitchen, sandbox, living room, desk, bathroom and attic. Long things (pencil, shovel, rug roll) start at the origin and run along +X at their true length, and the game stretches them to fit. |
 | `build_models.py` | Builds one group, works out how much light reaches every corner, and saves it. |
 | `build.sh` | Runs the lot, squeezes the files, and packs them into the game's source. |
 
 **To change a model:** edit its function, run `./build.sh units` (or `buildings`,
-or `yard`), then `./build.sh` at the root of the repository.
+`yard`, `kitchen`, `sandbox`, `living`, `desk`, `bath` or `attic`), then `./build.sh` at the root of the repository.
 
 ## The style, set by the owner
 

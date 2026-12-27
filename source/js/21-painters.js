@@ -853,8 +853,8 @@ function drawBld(c,b){
  }
  // --- v107 level art: painted live at its footprint, like a wall ---
  if(b.t.lvl){
-  drawLevelArt(c,b,sx,sy);
-  if(b.sel||b.hp<b.mhp)drawHP(c,sx,sy-52,b.hp/b.mhp);
+  if(!V3P)drawLevelArt(c,b,sx,sy); // v117: the 3D view has a model for it, so only the health bar is left to draw
+  if(b.sel||b.hp<b.mhp)drawHP(c,sx,V3P?sy-V3_B.crate.top*V3_HPX:sy-52,b.hp/b.mhp);
   return;
  }
  // --- barricade: dark-gray (neutral) or team-colored Czech hedgehog, no molded base ---
