@@ -36,6 +36,8 @@ function drawGhost(c,cx,cy){
    const ok=canPlaceUI('barricade',t.x,t.y)&&budget>=cost.p;
    if(ok){budget-=cost.p;payable++;}
    tile(t.x,t.y,ok?'rgba(110,255,110,.32)':'rgba(255,80,80,.32)',ok?'#8f8':'#f88');
+   const m3=v3Cell('bld',key,G.human.fac); // v118
+   if(m3){c.globalAlpha=ok?.72:.4;c.drawImage(m3.cv,isoX(t.x+.5,t.y+.5)-m3.ax,isoY(t.x+.5,t.y+.5)-m3.ay,m3.w,m3.h);c.globalAlpha=1}
   }
   const sx2=isoX(ex+0.5,ey+0.5),sy2=isoY(ex+0.5,ey+0.5);
   c.fillStyle='#fff';c.font='bold 12px sans-serif';c.textAlign='center';
@@ -48,11 +50,14 @@ function drawGhost(c,cx,cy){
  c.beginPath();c.moveTo(isoX(tx,ty),isoY(tx,ty));c.lineTo(isoX(tx+sz,ty),isoY(tx+sz,ty));c.lineTo(isoX(tx+sz,ty+sz),isoY(tx+sz,ty+sz));c.lineTo(isoX(tx,ty+sz),isoY(tx,ty+sz));c.closePath();c.fill();
  c.strokeStyle=ok?'#8f8':'#f88';c.lineWidth=2;c.stroke();
  const sx2=isoX(tx+sz/2,ty+sz/2),sy2=isoY(tx+sz/2,ty+sz/2);
- c.fillStyle='#fff';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText(B[key].n,sx2,sy2-30);c.textAlign='left';
+ /* v118: and the building itself, seen through, standing where it would stand */
+ const m3=v3Cell('bld',key,G.human.fac);
+ if(m3){c.globalAlpha=ok?.72:.4;c.imageSmoothingEnabled=true;c.drawImage(m3.cv,sx2-m3.ax,sy2-m3.ay,m3.w,m3.h);c.globalAlpha=1}
+ c.fillStyle='#fff';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText(B[key].n,sx2,sy2-(m3?m3.ay+6:30));c.textAlign='left';
  c.restore();
 }
 /* render in-flight radio call-down strikes (world space, inside the scaled transform) */
-function drawStrikes(c){
+function drawStrikes(c,three){ // three: v3Drops has already placed what falls by parachute (v118)
  if(!G.strikes)return;
  for(const s of G.strikes){
   /* v26: enemy strike FX only render where the player has live vision (own strikes exempt)
@@ -141,6 +146,7 @@ function drawStrikes(c){
     c.fillStyle=g2;c.beginPath();c.ellipse(px,py,7*TW,3.5*TW,0,0,7);c.fill();
     c.restore();
    }
+  } else if(three&&s.drops){
   } else if(s.kind==='paradrop'||s.kind==='lift'||s.kind==='bailout'||s.kind==='supply'){
    /* v85: one canopy routine for both call-downs, which is the owner's brief -
       a redeployed squad is meant to READ as a paradrop. The only difference is

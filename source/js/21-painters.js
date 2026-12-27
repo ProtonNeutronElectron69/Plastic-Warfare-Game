@@ -78,7 +78,7 @@ function trooperBody(c,key,col,bob){
   }
  else if(key==='grenadier'){
 
-  // a short carbine plus a hip satchel of grenades; small frag held ready in the off hand
+  // a hip satchel of grenades; small frag held ready in the off hand
   c.fillStyle=rgb(deep.r,deep.g,deep.b);rr(c,4.4,-9,3.2,4.6,1.2);c.fill();   // grenade satchel on the hip
   c.save();c.globalCompositeOperation='lighter';c.fillStyle='rgba(255,255,255,.12)';rr(c,4.7,-8.6,1,3.6,.5);c.fill();c.restore();
   // a couple of molded grenades clipped to the webbing
@@ -137,17 +137,13 @@ function trooperGear(c,u,col,ang){
   armsToGun(c,col,ang);
   }
  else if(key==='grenadier'){
-  // short carbine across the body
-  c.save();c.translate(0,-10.5);c.rotate(ang);
-  plLimb(c,gunMetal,-3.5,0,6.5,0,2.6);
-  c.fillStyle='#1f1f25';rr(c,-5.4,-1.5,2.4,3,1);c.fill();
-  c.restore();
+  // v118: no carbine (owner, 2026-12-27: "Get rid of the rifle. Grenade only is fine")
   // throwing hand raised with a live grenade
   c.save();c.translate(0,-12.5);c.rotate(ang*.4);plLimb(c,col,2,-2,5,-5,2.6);
   c.fillStyle='#3c4a2e';c.beginPath();c.arc(5,-5,1.5,0,7);c.fill();
   c.fillStyle='#1f1f25';rr(c,4.4,-6.6,1.2,1.4,.5);c.fill(); // grenade spoon/lever
   c.restore();
-  armsToGun(c,col,ang);
+  plLimb(c,col,-3.2,-13,Math.cos(ang)*2.5,-10.5+Math.sin(ang)*1.2,2.8); // and the free arm, with nothing in it to hold
   }
  else if(key==='flamer'){
   c.save();c.translate(0,-10.5);c.rotate(ang);plLimb(c,'#34343c',0,0,8,0,2.8);
@@ -381,7 +377,7 @@ function drawUnit(c,u){
  c.restore();
  }
  // muzzle flash on the unit
- if(u.flash>0&&u.t.w&&u.t.w!=='f'){
+ if(u.flash>0&&u.t.w&&u.t.w!=='f'&&u.t.w!=='g'){ // v118: a thrown grenade has no muzzle
   const f=clamp(u.flash/.1,0,1);
   const w3=V3P?V3_U[u.key]:null; // v116: the model's own muzzle, where there is a model
   const gz2=w3&&!fly?(w3.gun||.5)*V3_HPX:fly?34:(a==='inf'?11:9)*K;

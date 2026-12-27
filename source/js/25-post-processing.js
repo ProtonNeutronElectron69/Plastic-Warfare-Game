@@ -484,7 +484,7 @@ function renderCore(){
   else if(p.t==='sk'){const sx=isoX(p.x,p.y),sy=isoY(p.x,p.y)-p.z,al=clamp(p.life*5,0,1);c.globalAlpha=al;c.fillStyle=p.col;c.beginPath();c.arc(sx,sy,1.5,0,7);c.fill();c.globalAlpha=1;}
   else if(p.t==='mk'){const sx=isoX(p.x,p.y),sy=isoY(p.x,p.y),r=16*p.life/.5+3;c.strokeStyle=p.col;c.globalAlpha=clamp(p.life*2,0,1);c.lineWidth=2.2;c.beginPath();c.ellipse(sx,sy,r,r*.5,0,0,7);c.stroke();c.globalAlpha=1;}
  }
- drawStrikes(c);
+ drawStrikes(c,!!v3);
  drawTargeting(c);
  c.restore();
  c.setTransform(HW*z,HH*z,-HW*z,HH*z,(G.orgX-cx)*z,-cy*z);c.imageSmoothingEnabled=true;c.drawImage(G.fogCv,0,0);

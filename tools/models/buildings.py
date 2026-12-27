@@ -198,11 +198,14 @@ def supply(name,m,md,ml):
     for x in(-.82,.82):
         for y in(-.82,.82):p.cyl((x,y,.12),(x,y,H),.03,m=DK(),seg=10);p.box((x,y,.14),(.12,.12,.04),bev=.01,m=DK())
     # the canopy: a shallow tent of cloth, seams across it, its edges hanging
-    n=12;vs=[];g=lambda u,v:H+.2*(1-max(abs(u),abs(v))**1.6)-.018*(1-abs(math.cos(u*math.pi*2)))
+    # four long panels of it, as drawn: each sags a little between the three seams
+    n=16;vs=[];g=lambda u,v:H+.2*(1-max(abs(u),abs(v))**1.6)-.03*(1-abs(math.cos(v*math.pi*2)))
     for i in range(n+1):
         for k in range(n+1):u,v=i/n*2-1,k/n*2-1;vs.append((u*.93,v*.93,g(u,v)))
     fs=[(i*(n+1)+k,(i+1)*(n+1)+k,(i+1)*(n+1)+k+1,i*(n+1)+k+1) for i in range(n) for k in range(n)]
     me=bpy.data.meshes.new('tarp');me.from_pydata(vs,[],fs);o=bpy.data.objects.new('tarp',me);bpy.context.collection.objects.link(o);sd=o.modifiers.new('s','SOLIDIFY');sd.thickness=.025;me.materials.append(m);p.o.append(o)
+    for v in(-.5,0,.5):
+        for i in range(n):a,b=[V((u*.93,v*.93,g(u,v)+.004)) for u in(i/n*2-1,(i+1)/n*2-1)];d=b-a;p.box((a+b)/2,(d.length+.004,.015,.012),rot=(0,-math.asin(d.z/d.length),0),bev=0,m=md)
     for s in(-1,1):p.box((0,s*.935,H-.05),(1.87,.018,.13),bev=0,m=md);p.box((s*.935,0,H-.05),(.018,1.87,.13),bev=0,m=md)
     return p.join(name)
 def hedgehog(name,m,heavy=False,md=None):

@@ -10,10 +10,10 @@ from mathutils.bvhtree import BVHTree
 def palette():
     return dict(m=mat('team','#3f8a30',.4,.1,.2),md=mat('teamd','#28591d',.45,.08,.1),ml=mat('teaml','#e9c545',.4),mw=mat('white','#f3f1ea',.5),mr=mat('red','#cf2f25',.4))
 def units(m,md,ml,mw,mr):
-    from units import soldier,tank_like,jeep,truck,load,medic,cmdtruck,aatruck,arty,bike,apc,heli,chinook,rotor,balloon
+    from units import chute,soldier,tank_like,jeep,truck,load,medic,cmdtruck,aatruck,arty,bike,apc,heli,chinook,rotor,balloon
     O=[soldier(k,k,m,md) for k in('aim','run','grenadier','gunner','bazooka','runner','sarge','mortar','flamer','sniper','para')]
     O+=[*tank_like('tank',m,md),*tank_like('bulltank',m,md,True),jeep('jeep',m,md),truck('truck',m,md),load('load',mat('load','#ffffff',.4)),medic('medic',m,md,mw,mr),cmdtruck('cmdtruck',m,md,ml),*aatruck('aatruck',m,md),arty('arty',m,md),bike('bike',m,md),apc('apc',m,md)]
-    O+=[heli(k,m,md,k) for k in('heli','apache','choktaw','firebomb')]+[chinook('chinook',m,md),balloon('balloon',m,md,ml),rotor('rotor'),rotor('rotor3',3,2.6)];return O
+    O+=[heli(k,m,md,k) for k in('heli','apache','choktaw','firebomb')]+[chinook('chinook',m,md),balloon('balloon',m,md,ml),rotor('rotor'),rotor('rotor3',3,2.6),chute('chute',mat('silk','#b3ac8e',.8),mat('cord','#77756a',.8))];return O
 def buildings(m,md,ml,mw,mr):
     import buildings as b
     return [b.hq('hq',m,md,ml),b.barracks('barracks',m,md,ml),b.garage('garage',m,md,ml),*b.tower('guardtower',m,md,ml),b.generator('generator',m,md,ml),b.supply('supply',m,md,ml),b.helipad('helipad',m,md,ml,mw),b.windsock('windsock',mw,mr),b.lab('lab',m,md,ml),*b.radar('radar',m,md,ml),b.radiotower('radiotower',m,md,ml),b.dump('dump',m,md,ml),b.bunker('bunker',m,md,ml),b.outpost('outpost',m,md,ml),*b.turbine('turbine',m,md,ml,mw),b.fwdpad('fwdpad',m,md,ml,mw),b.foundry('foundry',m,md,ml),b.cmdpost('cmdpost',m,md,ml),b.hedgehog('hbarricade',m,True),b.hedgehog('barricade',m)]
@@ -32,7 +32,7 @@ def bath(**k):
     import rooms as r;return r.bath()
 def attic(**k):
     import rooms as r;return r.attic()
-AIR=('turret','rotor','heli','apache','choktaw','firebomb','chinook','balloon','windsock','dish','_gun','bee','wasp','duck')
+AIR=('turret','rotor','heli','apache','choktaw','firebomb','chinook','balloon','windsock','dish','_gun','bee','wasp','duck','chute')
 def bake(O):
     dirs=[]
     for i in range(24):z=1-(i+.5)/24;a=i*2.39996;r=math.sqrt(1-z*z);dirs.append(V((r*math.cos(a),r*math.sin(a),z)))

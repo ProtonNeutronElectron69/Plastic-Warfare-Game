@@ -370,10 +370,15 @@ function switchArmy(i){
    labelled tile so the panel logic still runs under the test shim. */
 const PORTRAITS={};
 function portraitURL(key,fac){
- const ck=key+'_'+fac;
+ const three=v3Pics(),ck=key+'_'+fac+(three?'_3d':''); // v118: a picture of the model when the 3D look is on
  if(ck in PORTRAITS)return PORTRAITS[ck];
  let url=null;
  try{
+  if(three){
+   const P=112,cv=document.createElement('canvas');cv.width=P;cv.height=P;const c=cv.getContext('2d');
+   const g=c.createLinearGradient(0,0,P,P);g.addColorStop(0,'#33402a');g.addColorStop(1,'#141b0e');c.fillStyle=g;c.fillRect(0,0,P,P);
+   if(v3Portrait(c,'unit',key,fac,P,P,10))return PORTRAITS[ck]=cv.toDataURL();
+  }
   const t=U[key];
   const cell=t.a==='inf'?(SPR.inf[key]&&SPR.inf[key][fac]&&SPR.inf[key][fac][2]):(SPR.veh[key]&&SPR.veh[key][fac]);
   if(SPR.done&&cell&&cell.cv&&cell.cv.width){

@@ -6,10 +6,14 @@ let lastSelSig='';
    Cached per key+faction; the bake it reads is the one the match already did. */
 const TILEART={};
 function tileURL(kind,key,fac){
- const ck=kind+'_'+key+'_'+fac;
+ const three=v3Pics(),ck=kind+'_'+key+'_'+fac+(three?'_3d':''); // v118
  if(ck in TILEART)return TILEART[ck];
  let url=null;
  try{
+  if(three){
+   const cv=document.createElement('canvas');cv.width=344;cv.height=188;
+   if(v3Portrait(cv.getContext('2d'),kind,key,fac,344,188,8))return TILEART[ck]=cv.toDataURL();
+  }
   const W=172,H=94,cv=document.createElement('canvas');cv.width=W;cv.height=H;
   const c=cv.getContext('2d');c.imageSmoothingEnabled=true;
   if(kind==='unit'){

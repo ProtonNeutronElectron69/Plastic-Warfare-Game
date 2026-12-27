@@ -2,7 +2,7 @@
    else: esbuild drops the rest. Add a name here, re-run ./build.sh, commit. */
 export {
   WebGLRenderer, Scene, Group, Object3D, Mesh, InstancedMesh, Matrix4, Vector3, Vector4, Color,
-  OrthographicCamera, DirectionalLight, HemisphereLight, PMREMGenerator,
+  OrthographicCamera,PerspectiveCamera, DirectionalLight, HemisphereLight, PMREMGenerator,
   BufferGeometry, BufferAttribute, Float32BufferAttribute, InstancedBufferAttribute,
   PlaneGeometry, CircleGeometry, TorusGeometry, SphereGeometry, CylinderGeometry, IcosahedronGeometry, TorusKnotGeometry,
   BoxGeometry, TubeGeometry, CatmullRomCurve3, FrontSide, RepeatWrapping, RGBAFormat,

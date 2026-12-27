@@ -117,6 +117,11 @@
        the yard .................................................. v3BuildMap: ground, grass, water, props; decalEach
        one frame ................................................. light, pace, placing, and the two passes
      THE 3D VIEW: THE OTHER SIX BATTLEFIELDS ..................... v117: V3_FLOOR / v3BuildRoom, the ground of every map but the Backyard
+     THE 3D STAGE ................................................ v118: v3Stage / v3Cell / v3Preview / v3Parade / v3Drops, the 3D look everywhere but the battlefield
+       one picture of anything ................................... v3Cell / v3Portrait: portraits, buttons, the manual's list, placement
+       the Field Manual's preview ................................ v3Preview, the big picture of the thing being read about
+       the parade behind the menu ................................ v3Parade, six ranks on a mown lawn
+       things that fall under silk ............................... v3Drops, every call-down that arrives by parachute
      MAIN LOOP ................................................... frame()
      FIELD MANUAL (setup-screen info panel) ...................... infoGround, infoFake, the showcase stage
      MENU BACKDROP (MENUBG) ...................................... the animated setup-screen backdrop

@@ -90,7 +90,7 @@ playing against another person.
 This project has an unusually thorough safety net for a game of its size. The
 harness runs the real game code with the graphics stripped out, simulating
 thousands of turns of play across every map, mode and difficulty, and checks
-that the results come out identical every time. As of v117 it makes **7,304
+that the results come out identical every time. As of v118 it makes **7,337
 individual checks** across its five segments.
 
 That is what makes it safe to keep changing the game: if a change breaks
@@ -120,7 +120,15 @@ and there is no way to edit the wrong copy by accident.
 
 ## Version history
 
-The game is at **version 117**.
+The game is at **version 118**.
+
+**v118 — the 3D toys are everywhere now.** The army marching behind the menu is made
+of the same solid plastic models you play with, on a real mown lawn, and so is every
+picture in the Field Manual, every portrait, every build and train button, the outline
+you see while placing a building, and everything that comes down by parachute. The
+Grenadier has put down the rifle he never used and just throws grenades, and the Supply Depot has the strips back on its canvas roof. How a match plays
+has not changed. If you prefer the classic look, its button (behind the 🔊 speaker) now
+switches all of these pictures too.
 
 **v117 — every battlefield is a real place now.** The Kitchen Counter, Sandbox
 Standoff, the Living Room, the Desk, the Bathroom Floor and the Attic all get the 3D
