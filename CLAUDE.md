@@ -62,8 +62,9 @@ is at the top of `HISTORY.md`.
 
 **Known open fronts:**
 
-- **The owner's verdict on v117's six maps**, and the "some tweaks" they still want on
-  v116's models (said at the merge, not yet listed).
+- **The "some tweaks" the owner still wants on v116's models** (said at the merge, not
+  yet listed). v117's six maps they have played: "Looks good", with solid decorations
+  asked for and added before the merge.
 - **The two Roadmap 4 items** below: the infantry barks and a fifth army.
 - `T26.C`'s air-value question is still open, and is untouched by any of it.
 
@@ -71,7 +72,7 @@ is at the top of `HISTORY.md`.
 
 ```sh
 cd harness && ./build.sh && ./triage.sh     # ~30s: proves the tree is sound
-QUIET=1 ./seg.sh all                        # ~400s: 7,283 checks, expect 0 failures
+QUIET=1 ./seg.sh all                        # ~400s: 7,304 checks, expect 0 failures
 ```
 
 **One known flake, and it is not yours.** `T43.M` fails roughly one run in four,
@@ -112,7 +113,7 @@ a doc comment edited after the last build is enough to fail `--check`.
 
 ```sh
 ./triage.sh              # ~25s: "did the simulation move, and which tails care?"
-QUIET=1 ./seg.sh all     # full suite in parallel, ~400s. 7,283 checks at v117.
+QUIET=1 ./seg.sh all     # full suite in parallel, ~400s. 7,304 checks at v117.
 QUIET=1 ./seg.sh 1       # or a single segment: 1, 2a, 2b, 2c, 3
 python3 verify_v58.py    # 32 extra source-text checks, not part of seg.sh
 ```
@@ -128,16 +129,14 @@ five baseline tables behind the 42-pin layout gate. Copy the current
 `recut_vNN.js` / `repin_vNN.py` pair forward to the new version and delete the
 old one; only the current release's one-shots ship.
 
-**The pair in the tree is `recut_v115` / `repin_v115`** — the pair is carried
-forward by the release that MOVES the trails, not by every release. Do not read
-the version on those two files as the version of the game; read it as "the last
-release that had to repin". v115 carried v113's pair forward, and v113 v106's,
-unchanged in shape, and that shape is the ORDINARY one to copy:
-it recuts the five trail tables only, and it walks the 42-pin layout gate as a
-REFUSAL. v103's pair (now retired) was the one exception — it recut the layout
-pins too and ran that gate as its own inverse, because v103 changed map
-generation on purpose. Every other release wants the gate as a refusal, which is
-what v106 restored.
+**The pair in the tree is `recut_v117` / `repin_v117`, and it is the UNUSUAL shape:
+do not copy it by habit.** v117 changed map generation on purpose (every decoration
+is solid now), so its pair recuts the layout pins too and runs the 42-pin gate as its
+own inverse, as v103's did. **Any other release wants the ordinary shape:** the five
+trail tables only, and the gate as a REFUSAL. That is v115's pair, retired but one
+command away: `git show 3b5eba1:harness/recut_v115.js` (and `repin_v115.py`). The pair
+is carried forward by the release that MOVES the trails, not by every release, so its
+version is "the last release that had to repin", not the version of the game.
 
 **Recut ONCE, on the final bytes.** If you repin, then keep editing the sim, the
 tables you wrote are already stale. v99 hit this: a later pacing change moved one
@@ -150,8 +149,9 @@ release.
 — that means map generation changed, and repinning trails on top of that hides
 the real problem instead of recording it. The one exception is a release whose
 SUBJECT is map generation, and there the gate is inverted rather than skipped:
-see `recut_v103.js` (retired, so read it from git history), which demands the pins moved and names the only board
-allowed to hold still.
+see `recut_v117.js`, which demands that every pin moved. Six more boards (the
+Bathroom's and the Attic's) are pinned by hand in `tail_v107.js`, `tail_v107_2.js` and
+`tail_v107_3.js`, outside both gates: such a release repins those too.
 
 **Two pin counts, both correct, and they will look like a contradiction.**
 `triage.sh` prints "all 30 pins hold"; the recut gate in `recut_vNN.js` asserts
@@ -401,7 +401,7 @@ Every row is a place where a past release paid for a lesson. Read the named
 
 | About to touch | Read in `HISTORY.md` |
 |---|---|
-| Map generation (`makeMap`), props, hazards | v103, then v107 and v107.1 for the Bathroom and the Attic |
+| Map generation (`makeMap`), props, hazards, what blocks a unit | v117, v103, then v107 and v107.1 for the Bathroom and the Attic |
 | Floors and ground painting | v108, v107.2, v107.3 |
 | Lighting, glow, anything drawn at night | v114, v109, v101, Roadmap 3 (v96) |
 | Sprites, textures, the renderer | Roadmap 3, plus the traps just below |
@@ -423,11 +423,18 @@ Every row is a place where a past release paid for a lesson. Read the named
 | Vision, day and night | v101, v114 |
 
 **The map generator was audited at v103**, on the five boards that existed then;
-v107 and v107.1 added the Bathroom and the Attic without moving those five. If you touch `makeMap`, run `harness/audit_maps.js` before and
+v107 and v107.1 added the Bathroom and the Attic without moving those five, and v117
+moved all seven when it made decorations solid. If you touch `makeMap`, run `harness/audit_maps.js` before and
 after — it counts every defect class the audit found, and the residual it should
-report on those five is: 3-4 decor-sized art grazes, 2 line props lying in a spill, and one
-sandbox seed in twenty sharing ten tiles between two hazards. Anything larger
+report over 40 seeds a map is: up to 4 decor-sized art grazes, 1 or 2 props lying in a
+spill, and one Bathroom sharing four tiles between two hazards. Anything larger
 than that is a regression.
+
+**A decoration is a solid thing (owner, 2026-12-27).** `propTiles` in `06-state.js` is the
+one answer to "which tiles does this prop close", read off the model's real footprint
+(`PROP_FOOT`); `M.solid` remembers them, and no later pass may hand one back. A new
+prop needs a `PROP_BLK` and a `PROP_FOOT` row, and is placed only where `fits()` says.
+T102.G to T102.J hold all of it. `M.deco` (grass, crumbs, crayons) stays walk-over.
 
 **Standing traps for the renderer and the art:**
 

@@ -962,7 +962,7 @@ because v91 made that file GENERATED and moved every edit into `source/`.
 
 **The rule it states did NOT go away and still governs**: a one-shot is spent
 the moment it runs, and only the CURRENT release's one-shots ship. In `harness/`
-that is honoured exactly - one pair (`recut_v115.js` / `repin_v115.py` as of v117), carried
+that is honoured exactly - one pair (`recut_v117.js` / `repin_v117.py` as of v117), carried
 forward by the release that MOVES the trails rather than by every release, which
 is why the pair can be versions behind the game (see `../CLAUDE.md`).
 
@@ -1209,9 +1209,9 @@ exact bug: exit 2, and the message names the block.
 ## v117 — every map in 3D (not part of a roadmap)
 
 "Go ahead and update all of the other maps in the game to 3D", and the Backyard's
-"freshly mowed lawn" stripes back. `tail_v117.js` (T102, 61 checks; the suite is
-**7,283**). **No trail moved and no repin was due**: `triage.sh` read "sim unchanged",
-30 pins hold.
+"freshly mowed lawn" stripes back. `tail_v117.js` (T102, 82 checks; the suite is
+**7,304**). The 3D work moved no trail (`triage.sh` read "sim unchanged", 30 pins hold);
+the owner pass at the foot of this chapter moved every trail and every board.
 
 | piece | where | size |
 |---|---|---|
@@ -1246,6 +1246,45 @@ map has been seen (the second round of any map holds what the first left).
   again now.
 
 **What was not measured:** speed on a real graphics card, as at v116.
+
+### The owner pass: solid decorations
+
+The question was "do decorations block, and is anything standing on them", so the
+measurement was both, over 20 seeds a map, with each prop's footprint taken off its GLB
+below half a tile up, at the size the game draws it.
+
+| measured in Deathmatch, 20 seeds a map | before | after |
+|---|---|---|
+| Backyard pool tiles a unit could stand on | 687 of 1,208 | 0 |
+| centre piles in the pool or against its ring | 55 of 100 | 0, nearest 2.1 tiles off |
+| share of a gnome's own ground a unit could enter | 98% | 8% |
+| ... of a soup can's, a floor lamp's | 81%, 94% | 7%, 1% |
+| ... of a couch's, a bookshelf's | 26%, 41% | 1%, 3% |
+| piles touching a hose, pencil, bath rim or other prop, all maps | 108 | 0 |
+
+The before and after shares are not quite like for like: "before" counts any open tile
+under the prop, "after" asks for room for a unit's middle (a fifth of a tile each way).
+What is left is the rim: a tile closes at a fifth covered (`PROP_COVER`), so a prop can
+overhang its neighbour by less than that.
+
+**In play.** 18 bot matches (six maps, Deathmatch; the Backyard in every mode), every
+ground unit sampled every ten ticks, 578,949 samples: none on a decoration.
+2,800 generated boards: no base cut off, no pile a truck cannot reach.
+
+**Three things it broke on the way, each found by a flood fill or by eye:**
+
+- A mirrored pair of toilet rolls closed BOTH gates of the bathtub on one seed in 150,
+  which sealed the centre cache inside. Nothing is laid in a gate now (`inGate`).
+- Solid props cost the Backyard a tenth of its hedgehogs. A lane roadblock now rolls up to
+  three times and keeps the pick that loses fewest tiles (`barrBest`): 62 a map, from 58.
+- Refusing more spots shifts every later roll, and one of 24 sampled Sandboxes landed on a
+  bad pond. The lane hazards get 20 tries instead of 8: boards where two kinds of
+  hazard share more than ten tiles went from 12 in 1,000 to 0.
+
+**Tests consciously edited:** T51.B and T51.C (the ten walk-over props are solid now),
+T80.F (no table row is 0), the T89.H, T91.C and T92.C pins, and two fixtures whose
+spot on the lawn is now taken (T53.A, T88.B). The new checks were run against a build with
+each fix taken out, one at a time, and failed each time.
 
 ## v116 — the Backyard in 3D (not part of a roadmap)
 
@@ -7007,17 +7046,19 @@ check count still read 5,973. That is the failure mode this section exists to
 prevent, so: **a release that adds a tail adds a paragraph HERE as well as its
 own chapter above.**
 
-**The suite stands at 7,283 checks** (7,222 at v116, 7,143 at v115, 7,097 at v114, 7,044 at v113, 7,010 at v112, 6,964 at v111, 6,923 at v110, 6,895 at v109, 6,862 at v108, 6,830 at
+**The suite stands at 7,304 checks** (7,222 at v116, 7,143 at v115, 7,097 at v114, 7,044 at v113, 7,010 at v112, 6,964 at v111, 6,923 at v110, 6,895 at v109, 6,862 at v108, 6,830 at
 v107.3, 6,810 at v107.2, 6,787 at v107.1, 6,716 at v107, 6,083 at v106, 6,039 at
 v105.1, 6,009 at v105, 5,973 at v104.4, 5,766 at v103, 5,694 at v102, 5,638 at
 v101, 5,587 at v100).
 
-v117 adds `tail_v117.js` (T102, 61 checks), riding segment 3. A is a model or a
+v117 adds `tail_v117.js` (T102, 82 checks), riding segment 3. A is a model or a
 builder for everything six seeds of all seven maps deal, B the drawn spill against the
 tiles that stop a unit, C line props at their real length, D rule 2 for
 `25e-view3d-rooms.js`, E the mown stripes, F the Attic's crate drawn once. T100.A and
-T100.C were consciously edited: nine model files, every theme on the 3D list.
-**No trail moved.**
+T100.C were consciously edited: nine model files, every theme on the 3D list. G to J
+are the owner pass: every tile under every prop shut, nothing laid on one and nothing cut
+off, the paddling pool, and the two ways a tile used to be handed back. **Every trail and
+every board moved**; `recut_v117` / `repin_v117` are the pair in the tree.
 
 v116 adds `tail_v116.js` (T100, 79 checks), riding segment 3. A is the models
 (embedded bytes, and one for every row of `U`, `B`, `CREATURE` and every prop six

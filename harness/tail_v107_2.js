@@ -183,9 +183,9 @@ section('T91.C only the floor changed');
   for(const b of (M.lvl||[])){h=hI(h,b.x);h=hI(h,b.y)}
   return h>>>0;
  }
- const BASE1072={"bathroom:11":2389414214,"bathroom:22":3961821753,"bathroom:33":1983128978};
+ const BASE1072={"bathroom:11":3251663483,"bathroom:22":1517284624,"bathroom:33":2675871516};   // v117 repinned: it moved every board on purpose (recut_v117.js)
  let held=true;for(const sd of [11,22,33])if(lay1072(makeMap('bathroom',sd))!==BASE1072['bathroom:'+sd])held=false;
- ok('T91.C the Bathroom\'s layout is byte-identical to v107\'s - this release paints, it does not generate', held);
+ ok('T91.C the Bathroom\'s layout is as last pinned (v117) - the mosaic paints, it does not generate', held);
  // the tub, the mat, the duck and both hazards still paint
  const cols=BATH1072.fills.concat(BATH1072.strokes);
  ok('T91.C the tub floor and its tide line still paint over the mosaic', cols.includes('rgba(130,150,162,.55)'));

@@ -217,7 +217,11 @@ function survivalSetup(s){
  const R=off+6;                    // arena radius (covers bases + guard-tower ring)
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(dhyp(x+.5-c,y+.5-c)<R){M.pass[y*N+x]=1;M.fld[y*N+x]=0;}}
  M.nests=(M.nests||[]).filter(ns=>dhyp(ns.x-c,ns.y-c)>=R);
- M.props=(M.props||[]).filter(p=>dhyp(p.x-c,p.y-c)>=R);
+ /* v117 (owner pass): a decoration goes if ANY of its ground is in the arena, not
+    only its middle (the arena reset just made that ground walkable), and so does
+    the Backyard's paddling pool: it was painted under the starting bases. */
+ M.props=(M.props||[]).filter(p=>{for(const i of propTiles(N,p)){const x=i%N;if(dhyp(x+.5-c,(i-x)/N+.5-c)<R)return false}return true});
+ delete M.kpool;
  M.fields=(M.fields||[]).filter(f=>dhyp(f.cx-c,f.cy-c)>=R);
  M.mines=(M.mines||[]).filter(m=>dhyp(m.x-c,m.y-c)>=R);
  M.barricades=(M.barricades||[]).filter(b=>dhyp((b.x|0)+.5-c,(b.y|0)+.5-c)>=R);
@@ -234,7 +238,7 @@ function survivalSetup(s){
    addNodeAt(pl?'plastic':'battery',c+dcos(a)*rr,c+dsin(a)*rr,pl?DESK_RING_P:DESK_RING_E);} // v37: +50%; v77: a further +20%, and named
   const clearRing=(wx,wy,r)=>{
    for(let y=Math.max(0,Math.floor(wy-r));y<=Math.min(N-1,Math.ceil(wy+r));y++)for(let x=Math.max(0,Math.floor(wx-r));x<=Math.min(N-1,Math.ceil(wx+r));x++){if(dhyp(x+.5-wx,y+.5-wy)<=r){M.pass[y*N+x]=1;M.fld[y*N+x]=0;}}
-   M.props=(M.props||[]).filter(p=>dhyp(p.x-wx,p.y-wy)>r+(p.r||0));
+   M.props=(M.props||[]).filter(p=>{for(const i of propTiles(N,p)){const x=i%N;if(dhyp(x+.5-wx,(i-x)/N+.5-wy)<=r)return false}return true});   // v117: by its whole length, not the end a pencil is drawn from
    M.fields=(M.fields||[]).filter(f=>dhyp(f.cx-wx,f.cy-wy)>r+Math.max(f.rx,f.ry));
    M.nests=(M.nests||[]).filter(ns=>dhyp(ns.x-wx,ns.y-wy)>r+1);};
   for(const [sx,sy] of [[-1,-1],[1,1],[1,-1],[-1,1]]){
@@ -248,6 +252,7 @@ function survivalSetup(s){
   addNodeAt('plastic',c-2,c-2,2340);addNodeAt('plastic',c+2,c+2,2340);
   addNodeAt('battery',c+2,c-2,1400);addNodeAt('battery',c-2,c+2,1400);
  }
+ stampSolid(M);
 }
 // nearest player-owned unit OR building within radius r (never neutral).
 function nearestDefender(cr,r){

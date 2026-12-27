@@ -263,8 +263,8 @@ try{SRC103=require('fs').readFileSync('pw.html','utf8')}catch(e){SRC103=null}
  ok('T80.F propArtR inverts PROP_BLK rather than restating it',
     Math.abs(propArtR('couch',1.7)-PROP_BLK.couch/PROP_ART_K)<1e-9 &&
     Math.abs(propArtR('shelf',1.3)-PROP_BLK.shelf/PROP_ART_K)<1e-9);
- ok('T80.F a 0 entry means "about a unit\'s own radius", not "no art"',
-    propArtR('marble',0)===PROP_ART_MIN && PROP_ART_MIN>0);
+ ok('T80.F a 0 radius means "about a unit\'s own radius", not "no art" (no table entry is 0 since v117)',
+    propArtR('nosuchprop',0)===PROP_ART_MIN && PROP_ART_MIN>0);
  ok('T80.F art is always at least as wide as the collision it was derived from',
     Object.keys(PROP_BLK).every(t=>propArtR(t,1)>=propBlkR(t,1)-1e-9));
  ok('T80.F ...and it scales with the prop, like the collision does',

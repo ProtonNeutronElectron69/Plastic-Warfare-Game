@@ -58,7 +58,7 @@ const V3_B={
    did. A length marks a thing that lies along a line (pencil, shovel, rack): the
    model is that many tiles long and is stretched to the prop's own. A model name
    starting with * is built with the map, not placed each frame. */
-const V3_FACE=-.785,V3_SIDE=.6;
+const V3_FACE=PROP_FACE,V3_SIDE=PROP_SIDE;
 const V3_PROP={hose:['hose',1,null],pot:['pot',1.12,null],rock:['rock',1.15,null],mushroom:['mushroom',1.25,null],snail:['snail',1,null],soccer:['soccer',1.2,.8],gnome:['gnome',1.35,-.8],wcan:['wcan',1.25,-.4],stick:['stick',1,0],marble:['*marble',1,0],
  // the kitchen counter
  can:['can',1.12,V3_FACE],pencil:['pencil',1.15,0,8],fork:['fork',1.1,0,8],sugar:['sugar',1.15,-.4],bowl:['bowl',1.1,V3_FACE],rack:['rack',1,0,4.5],plate:['plate',1.05,V3_FACE],mug:['mug',1.15,V3_FACE],toaster:['toaster',1.12,V3_FACE],salt:['salt',1.2,V3_FACE],
@@ -518,10 +518,10 @@ function v3PlaceItem(it){
    const dy=o.hue!=null?v3Dye(o.hue):'x',k=o.sc||1;
    if(p[3])return v3Put(p[0],dy,o.x,0,o.y,-(o.ang||0),[(o.len||p[3])/p[3],p[1]*k,p[1]*k]);
    if(o.t==='traincar')return v3Put(o.eng?'trainE':'traincar',dy,o.x,.1,o.y,-(o.rot||0),p[1]);
-   if(o.t==='blocks')return v3Put('block'+Math.floor((o.hue||0)/60)%6,dy,o.x,0,o.y,p[2]+((o.rot||0)-.3)*1.2,p[1]);
+   if(o.t==='blocks')return v3Put('block'+Math.floor((o.hue||0)/60)%6,dy,o.x,0,o.y,propTurn(p[2],o),p[1]);
    if(o.t==='duck')return v3Put('duck','x',o.x,0,o.y,-(o.rot||0),p[1]);
    if(o.t==='stick')return v3Put('stick','x',o.x,0,o.y,-(o.ang||0),[o.len||3,1.5,1.5]);
-   return v3Put(p[0],dy,o.x,0,o.y,p[2]==null?(o.x*7.3+o.y*3.1)%6.28:p[2]+(p[2]?((o.x*7.3+o.y*3.1)%1-.5)*.4:0),p[1]*k)}
+   return v3Put(p[0],dy,o.x,0,o.y,propTurn(p[2],o),p[1]*k)}
   case'node':{const f=.55+.45*clamp(o.amt/o.max,0,1);
    if(o.wreck){const [fac,bld]=v3Scrap(o.col);return v3Put('scrap',fac,o.x,0,o.y,o.x*5.3,v3ScrapSize(o.max,bld)*(.7+.3*clamp(o.amt/o.max,0,1)))}
    return o.t==='plastic'?v3Put('bricks','x',o.x,0,o.y,o.x*3.7,1.15*f):v3Put('battery','x',o.x,0,o.y,.9+o.x,1.05)}

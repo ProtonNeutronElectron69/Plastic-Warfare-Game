@@ -1,18 +1,16 @@
 #!/usr/bin/env python3
-"""repin_v115.py - write the recut_v115 tables into the tails that pin them.
+"""repin_v117.py - write the recut_v117 tables into the tails that pin them.
 
-(Carried forward from v113's pair for v115: the bots' economy and gather, and how
-every ground unit walks, move every trail.
-The v106 record below is kept as the shape.)
+    cat shim_head.js game.js recut_v117.js > rc117.js && node rc117.js > cut_v117.json
+    python3 repin_v117.py cut_v117.json
 
-    cat shim_head.js game.js recut_v115.js > rc115.js && node rc115.js > cut_v115.json
-    python3 repin_v115.py cut_v115.json
+EIGHT tables across five files, and three of them are the LAYOUT pins - v117 is
+a release that changes map generation on purpose, so for once the 42-pin gate
+is a thing to recut rather than a thing to obey:
 
-FIVE tables across five files, and NO layout table - v106 teaches the bots six
-unit abilities, which moves every hash trail and must not move a single board.
-v103 was the exception that recut the layout pins too; recut_v115 walks all 42 of
-them as a refusal and would have cut nothing had one moved.
-
+    BASE43_LAYOUTS  tail_v43.js   the 15 layout pins
+    BASE62_LAYOUTS  tail_v62.js   the same 15, pinned a second time
+    V271_LAYOUTS    tail_v28.js   12 more: always dm, 3 opponents, no desk
     BASE45_TRAILS   tail_v43.js   T23.A
     BASE45_AI       tail_v44.js   T24.I, and tail_v44_1's T25.F reads the same one
     BASE43_DESK     tail_v45.js   T26.G
@@ -24,17 +22,17 @@ differs from the old, so a re-run against already-repinned tails fails loudly
 instead of silently doing nothing. Each file is read, rewritten in memory and
 only then written out, so a failure part-way leaves every tail untouched.
 
-The v76 repin cut two of the trail tables wrong because the recut assumed every
-table is captured by "boot a match and hash it" - BASE43_DESK is not, it needs
-the Gunner-at-90 fixture, and BASE45_AI needs the human seat handed to the AI
-first. recut_v115 reproduces both, and this script verifies the shape of what it
-was handed (key sets and sample counts) before writing a byte.
+The v76 repin cut two of the trail tables wrong because the recut assumed every table
+is captured by "boot a match and hash it" - BASE43_DESK is not, it needs the
+Gunner-at-90 fixture, and BASE45_AI needs the human seat handed to the AI first.
+recut_v117 reproduces both, and this script verifies the shape of what it was
+handed (key sets and sample counts) before writing a byte.
 """
 import json
 import re
 import sys
 
-CUT = sys.argv[1] if len(sys.argv) > 1 else 'cut_v115.json'
+CUT = sys.argv[1] if len(sys.argv) > 1 else 'cut_v117.json'
 cut = json.load(open(CUT, encoding='utf-8'))
 
 # ---- shape gate: refuse a cut that does not look like the tables it replaces --
@@ -59,7 +57,7 @@ if any(len(v) != 3 for v in cut['BASE45_AI'].values()):
 if len(cut['BASE43_DESK']) != 26:
     sys.exit('BASE43_DESK should hold 26 samples (2400/90), got %d' % len(cut['BASE43_DESK']))
 if cut['BASE45_TRAILS'] != cut['BASE62_TRAILS']:
-    sys.exit('the two tan tables disagree - recut_v115 should have caught this')
+    sys.exit('the two tan tables disagree - recut_v117 should have caught this')
 
 
 def obj(table, indent):
@@ -71,7 +69,17 @@ def arr(a):
     return '[' + ', '.join(str(n) for n in a) + ']'
 
 
+def flat(table):
+    """the layout tables are one line of JSON with double-quoted keys - keep that
+    shape exactly, because tail_v43 and tail_v62 must stay diffable line for line
+    against each other and against every release before this one."""
+    return '{' + ','.join('"%s":%d' % (k, v) for k, v in table.items()) + '}'
+
+
 EDITS = [
+    ('tail_v28.js', 'V271_LAYOUTS',   flat(cut['V271_LAYOUTS']),        'const'),
+    ('tail_v43.js', 'BASE43_LAYOUTS', flat(cut['BASE43_LAYOUTS']),      'const'),
+    ('tail_v62.js', 'BASE62_LAYOUTS', flat(cut['BASE62_LAYOUTS']),      'const'),
     ('tail_v43.js', 'BASE45_TRAILS', obj(cut['BASE45_TRAILS'], '  '), 'const'),
     ('tail_v44.js', 'BASE45_AI',     obj(cut['BASE45_AI'],     '  '), 'const'),
     ('tail_v45.js', 'BASE43_DESK',   arr(cut['BASE43_DESK']),         'const'),
@@ -79,22 +87,15 @@ EDITS = [
     ('tail_v62.js', 'BASE62_TRAILS', obj(cut['BASE62_TRAILS'], '  '), 'const'),
 ]
 
-# Tables this release is EXPECTED to leave alone, with the reason. Anything not
-# listed here that comes back unchanged is treated as a failed recut, not a no-op.
-# v106: EMPTY, and measured rather than assumed. The release changes how a CPU
-# army uses six unit abilities, and every one of the five tables is a real match
-# with CPU armies in it, so every one is expected to move. The desk trail is the
-# interesting case and it DOES move: its single CPU seat is an ALLY with no foes
-# to fight, but Full Throttle, Flat Out and Sprint are gated on "is anything I
-# could shoot within reach" - which is false on an empty board - so a Bull, a
-# bike or a Runner there charges where before it walked.
+# Tables this release is EXPECTED to leave alone, with the reason. v117: NONE.
+# Every board moves (recut_v117's gate), so every match played on one does too.
 UNMOVED_OK = {}
 
-# The edits are applied CUMULATIVELY to one in-memory copy per file. v106 happens
-# to put one table in each file, but v103 put two in tail_v43 and two in tail_v62,
-# and reading each file fresh per edit would have written the second edit over the
-# first and silently thrown one away. Keeping the cumulative shape costs nothing
-# and means the next release that pins two tables in one file cannot hit that.
+# v103: tail_v43 and tail_v62 each carry TWO of these tables (a layout table and
+# a trail table), so the edits are applied CUMULATIVELY to one in-memory copy per
+# file. Reading each file fresh per edit - which is what this loop did while every
+# file held exactly one table - would have written the second edit over the first
+# and silently thrown a repinned layout away.
 work = {}
 pending = []
 for path, name, body, kw in EDITS:

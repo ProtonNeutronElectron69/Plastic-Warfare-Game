@@ -190,7 +190,8 @@ function newGame(s){
   if(G.mode==='ctf'){const fx=st.x+(st.x<G.map.N/2?4.5:-4.5),fy=st.y;G.flags.push({owner:p,hx:fx,hy:fy,x:fx,y:fy,carrier:null,home:true})}
  }
  // King of the Hill: one contested zone at map centre
- if(G.mode==='koth'){G.hill={x:G.map.N/2+0.5,y:G.map.N/2+0.5,r:KOTH_R,holder:null};}
+ if(G.mode==='koth'){G.hill={x:G.map.N/2+0.5,y:G.map.N/2+0.5,r:KOTH_R,holder:null};
+  if(G.map.kpool)Object.assign(G.hill,{x:G.map.kpool.cx,y:G.map.kpool.cy,r:G.map.kpool.r+KOTH_BANK});}   // v117: the Backyard's hill is the lawn round the pool, now nobody can stand in it
  if(G.mode==='surv'){G.surv={no:0,t:SURV_BUILD,done:false,fx:G.map.N/2+0.5,fy:G.map.N/2+0.5};} // v33
  /* v101: every match starts at a random point in the day/night cycle. One
     srand() draw, APPENDED as the last consumer in newGame on the v59 rule -

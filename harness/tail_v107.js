@@ -365,8 +365,9 @@ section('T89.H the two generators are pinned: change one, and say so here');
   return h>>>0;
  }
  /* v107.1: the three Attic pins recut (the wall came in seven rows, the home sites
-    moved, the mines grew); the Bathroom's three held */
- const BASE107_LAYOUTS={"bathroom:11":2389414214,"bathroom:22":3961821753,"bathroom:33":1983128978,"attic:11":4047237124,"attic:22":1049638336,"attic:33":1806456085};
+    moved, the mines grew); the Bathroom's three held. v117: all six, with the 42
+    of recut_v117.js: every decoration is solid now, and nothing is laid on one */
+ const BASE107_LAYOUTS={"bathroom:11":3251663483,"bathroom:22":1517284624,"bathroom:33":2675871516,"attic:11":3430543167,"attic:22":2004168262,"attic:33":4038030204};
  for(const m of ['bathroom','attic'])for(const sd of [11,22,33]){
   const got=layoutHash107(makeMap(m,sd)),want=BASE107_LAYOUTS[m+':'+sd];
   ok(`T89.H layout ${m}:${sd} unchanged (${got})`, got===want);

@@ -68,7 +68,9 @@ section('T53.A Sarge heals himself out of contact, and only out of contact');
     U.sarge.regen === 1 && Object.keys(U).filter(k => U[k].regen).length === 1);
 
   G = null; newGame(cfg79('backyard', 'dm', 790001, 1)); quiet79();
-  const s = put79('sarge', G.human, 20.5, 20.5);
+  /* v117 moved every board, and 20.5,20.5 is in the thorns on this seed now: a
+     burn is not contact, but it is not calm either. Six tiles over is clear lawn. */
+  const s = put79('sarge', G.human, 26.5, 16.5);
   s.hp = s.mhp * 0.5;
   const wounded = s.hp;
 

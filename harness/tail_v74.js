@@ -138,12 +138,14 @@ section('T51.B PROP_BLK\'s shape and propBlkR\'s scaling rule');
   ok('T51.B every entry is a finite radius, never negative',
      Object.keys(PROP_BLK).every(k => typeof PROP_BLK[k] === 'number' && isFinite(PROP_BLK[k]) && PROP_BLK[k] >= 0));
 
-  /* the decor set, named explicitly. A future edit that quietly gives one of
-     these a radius back should fail here and not in a bug report. */
+  /* the decor set, named explicitly: from v74 to v116 these ten blocked nothing.
+     v117 REVERSED IT on the owner's word - "level decorations take up physical
+     space and block ground unit movement" - so the pin now says the opposite, and
+     an edit that quietly makes one walk-over again fails here. */
   const DECOR74 = ['mushroom', 'salt', 'gnome', 'sugar', 'blocks', 'shellp', 'can', 'marble', 'lamp', 'eraser'];
-  for (const t of DECOR74) ok('T51.B ' + t + ' is decor (zero collision)', PROP_BLK[t] === 0);
-  ok('T51.B nothing else in the table is zero',
-     Object.keys(PROP_BLK).filter(k => PROP_BLK[k] === 0).sort().join(',') === DECOR74.slice().sort().join(','));
+  for (const t of DECOR74) ok('T51.B ' + t + ' is solid since v117', PROP_BLK[t] > 0);
+  ok('T51.B and nothing in the table is zero',
+     Object.keys(PROP_BLK).filter(k => PROP_BLK[k] === 0).length === 0);
 
   /* the scaling rule: the table is quoted at sc === 1 and multiplied by the
      prop's own sc, exactly as the art is. This is what lets one entry serve both
@@ -153,11 +155,11 @@ section('T51.B PROP_BLK\'s shape and propBlkR\'s scaling rule');
   ok('T51.B an absent sc is treated as 1', propBlkR('couch', 9.9) === PROP_BLK.couch);
   ok('T51.B an unknown type falls back to the call-site radius', propBlkR('nosuchprop', 1.7, 1) === 1.7);
   ok('T51.B ...and the fallback scales too', Math.abs(propBlkR('nosuchprop', 2, 1.5) - 3) < 1e-9);
-  ok('T51.B decor stays zero at any scale', propBlkR('can', 1.7, 1.5) === 0);
+  ok('T51.B a small prop scales like the rest', Math.abs(propBlkR('can', 1.7, 1.5) - PROP_BLK.can * 1.5) < 1e-9);
 }
 
-/* ========================================= C: decor is walkable, blockers own a tile === */
-section('T51.C decor blocks nothing; a blocker owns its own tile');
+/* ========================================= C: every prop owns a tile === */
+section('T51.C every prop owns its own tile');
 {
   const MAPS74 = Object.keys(MAPS), SEEDS74 = [740201, 740202, 740203];
   let decorBlocked = 0, blockerHomeless = 0, decorSeen = 0, blockerSeen = 0;
@@ -169,19 +171,19 @@ section('T51.C decor blocks nothing; a blocker owns its own tile');
       const br = propBlkR(pr.t, pr.r, pr.sc);
       const tx = Math.floor(pr.x), ty = Math.floor(pr.y);
       if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
-      if (br === 0) { decorSeen++; }
-      else { blockerSeen++; if (M.pass[ty * N + tx] !== 0) blockerHomeless++; }
+      if (['mushroom', 'salt', 'gnome', 'sugar', 'blocks', 'shellp', 'can', 'marble', 'lamp', 'eraser'].includes(pr.t)) decorSeen++;
+      blockerSeen++; if (M.pass[ty * N + tx] !== 0) blockerHomeless++;
     }
   }
-  ok('T51.C the sample actually contains decor props', decorSeen > 0);
+  ok('T51.C the sample actually contains the ten that were walk-over before v117', decorSeen > 0);
   ok('T51.C ...and blocking props', blockerSeen > 0);
   /* block() tests tile CENTRES and a prop sits at a fractional spot, so a radius
      under .71 can miss every centre. Any prop big enough to block at all must
      still own the tile it stands on, or it blocks nothing on some seeds. */
   ok('T51.C every blocking prop owns the tile it stands on', blockerHomeless === 0);
 
-  /* decor is proven walkable the only way that means anything: a map built with
-     the decor types forced to a large radius blocks strictly more ground. */
+  /* the table is what decides: a map built with marbles forced to a large radius
+     blocks strictly more ground. */
   {
     /* Backyard, because that is where marbles are placed with a radius at all;
        the Living Room scatters them at r === 0 and prop() would gate them out
@@ -193,7 +195,7 @@ section('T51.C decor blocks nothing; a blocker owns its own tile');
     const M2 = makeMap('backyard', 740204);
     PROP_BLK.marble = keep;
     let open2 = 0; for (let i = 0; i < M2.pass.length; i++) if (M2.pass[i] === 1) open2++;
-    ok('T51.C a decor type given a radius really would block ground', open2 < open1);
+    ok('T51.C a wider radius in the table really does block more ground', open2 < open1);
     const M3 = makeMap('backyard', 740204);
     let open3 = 0; for (let i = 0; i < M3.pass.length; i++) if (M3.pass[i] === 1) open3++;
     ok('T51.C ...and putting the table back restores the map exactly', open3 === open1);

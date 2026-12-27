@@ -38,15 +38,16 @@ first. Since then:
 | v114 | owner pass | four graphical upgrades to v111's building animations: the Guard Tower's beam is three times as long and a real hole in the night (the ground inside it keeps its daylight; what a unit can SEE is untouched), the Barracks, Garage and Foundry smoke in earnest and the two shops run continuously, every flag is 1.45× with a dark edge, Blue's turbine is 50% taller with 75% longer blades (one texture re-rendered) |
 | **v115** | owner pass | the computer opponents: more trucks and outposts, no hoarded batteries, attacks that gather before they go in, allies no longer counted as enemies; and for every army, the player's included, units that walk round fires, settle instead of shoving, and make way. Won 15 of 16 four-army matches against v114's bots |
 | **v116** | owner pass | the Backyard in 3D: every unit, building, creature and yard object as a real moulded model under one real light, with the classic look kept whole underneath as the fallback and as a switch. The other six maps wait for the owner's verdict (v115 is the computer-opponent pass, worked in parallel) |
-| **v117** | owner pass | the other six maps in 3D, each floor, spill and decoration rebuilt from its own drawing, and the freshly mown stripes back on the Backyard's lawn |
+| **v117** | owner pass | the other six maps in 3D, each floor, spill and decoration rebuilt from its own drawing, and the freshly mown stripes back on the Backyard's lawn; then every decoration made solid, the paddling pool first |
 
 ## v117 — every map in 3D (not part of a roadmap)
 
 The owner, on 2026-12-26, a few minutes after merging v116: "Go ahead and update
 all of the other maps in the game to 3D", and "bring back the 'freshly mowed lawn'
-stiped look to Backyard Brawl similar to the original map". `tail_v117.js` (T102, 61
-checks; the suite is 7,283). Full evidence in the v117 section of
-`harness/README.md`. **No trail moved and no repin was due.**
+stiped look to Backyard Brawl similar to the original map". `tail_v117.js` (T102, 82
+checks; the suite is 7,304). Full evidence in the v117 section of
+`harness/README.md`. The 3D work moved no trail. The owner pass before the merge,
+below, moved every one, and every map.
 
 - **Six floors, one shape.** A floor is one flat sheet whose pattern is worked out per
   pixel, so it is sharp at any zoom and adds no picture files. `V3_FLOOR` in
@@ -75,6 +76,39 @@ Two things worth carrying forward:
   cardboard boxes and the letter blocks' sides are near-black there, because `shade()`
   reads only `#rrggbb` and those colours arrive as `hsl(...)`. The 3D models show what
   was meant.
+
+### Before the merge: a decoration is a solid thing
+
+The owner played it on 2026-12-27: "Looks good. Before we merge, check to make sure
+that level decorations take up physical space and block ground unit movement, as well as
+don't allow placement of other items like plastic piles on physical boundaries. Of
+specific interest is the central swimming pool in Backyard Brawl."
+
+They were right about all of it. Over 20 lawns, **57% of the pool was open ground** and 55
+of the 100 centre piles stood in it or against it. It was filled in last, around
+whatever was already there, and every tile near a pile was skipped. Ten kinds of prop
+had blocked nothing since v74, on the reasoning that they were smaller than a soldier,
+which stopped being true of a two-tile gnome in 3D.
+
+- **`PROP_FOOT` is the ground a prop really stands on**, measured off its model, and
+  `propTiles` turns that into tiles: a couch is long, not round. The 3D view turns a prop
+  with the same function (`propTurn`), so the picture and the tiles cannot disagree.
+- **Nothing is laid where something stands.** `fits()` is asked before any prop goes down,
+  along the whole length of a pencil and at the mirror too; piles (`shift`) and nests
+  (`nestsAside`) step back from the pool, the bathtub's wall, the castle, the coffee
+  table and the toy railway.
+- **The pool is first on the lawn**, shut to the outside of its ring, with a lane one tile
+  wide between it and the piles.
+- **King of the Hill on the Backyard is now fought on the lawn round the pool.** The old
+  circle was mostly water once the pool was shut. The new one follows the pool
+  (`KOTH_BANK`) and has about as much standing room (75 tiles) as other maps' (66 to 72).
+- **Wave Survival takes the pool away.** It was painted under the starting bases.
+- **Still walk-over:** grass, flowers, leaves, crumbs, crayons, dice, and loose ends such as
+  a lamp's cord.
+
+Every map moved, so `recut_v117` brings back v103's inverted gate: 42 of 42 pins moved,
+and six more pinned by hand in the v107 tails. Bots walk as well as they did
+(`probe_v115.sh`: 3.2% and 4.7% of fighters making no headway before, 3.4% and 3.3% after).
 
 ## v116 — the Backyard in 3D (not part of a roadmap)
 

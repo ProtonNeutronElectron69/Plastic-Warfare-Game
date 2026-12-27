@@ -152,11 +152,11 @@ section('T92.C the map is where it was');
  /* the towel's rectangle comes off four rnd() draws in makeMap and this release
     does not touch them. Patches are NOT in the layout hash, so they are pinned
     here in their own right rather than assumed. */
- const TOWEL1073={11:[44.029,8.252,11.732,9.551],22:[23.494,14.144,10.759,8.619],33:[53.521,57.999,10.595,7.44]};
+ const TOWEL1073={11:[44.029,8.252,11.732,9.551],22:[8.903,29.318,12.317,8.641],33:[25.748,56.277,11.26,9.057]};   // v117 repinned: it moved every board on purpose (recut_v117.js)
  let same=true;
  for(const sd of [11,22,33]){const t=makeMap('bathroom',sd).patches.filter(p=>p.towel)[0],w=TOWEL1073[sd];
   if(!t||[t.x,t.y,t.w,t.h].some((v,i)=>Math.abs(v-w[i])>1e-3))same=false;}
- ok('T92.C the towel lies exactly where v107 put it, on every pinned seed', same);
+ ok('T92.C the towel lies exactly where it was last pinned, on every pinned seed', same);
  function lay1073(M){
   let h=2166136261;
   const P=M.pass;for(let i=0;i<P.length;i++)h=hI(h,P[i]);
@@ -168,9 +168,9 @@ section('T92.C the map is where it was');
   for(const b of (M.lvl||[])){h=hI(h,b.x);h=hI(h,b.y)}
   return h>>>0;
  }
- const BASE1073={"bathroom:11":2389414214,"bathroom:22":3961821753,"bathroom:33":1983128978};
+ const BASE1073={"bathroom:11":3251663483,"bathroom:22":1517284624,"bathroom:33":2675871516};   // v117 repinned: it moved every board on purpose (recut_v117.js)
  let held=true;for(const sd of [11,22,33])if(lay1073(makeMap('bathroom',sd))!==BASE1073['bathroom:'+sd])held=false;
- ok('T92.C the Bathroom\'s layout is still byte-identical to v107\'s: this release paints, it does not generate', held);
+ ok('T92.C the Bathroom\'s layout is still as last pinned (v117): the towel paints, it does not generate', held);
  // the mosaic and the rest of the floor are untouched by any of it
  ok('T92.C the v107.2 hexagon mosaic still paints under all of it',
     BATH1073.strokes.includes('rgba(122,110,96,.55)')&&BATH1073.fills.includes('rgba(255,255,255,.165)'));

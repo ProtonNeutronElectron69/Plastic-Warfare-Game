@@ -92,6 +92,7 @@ const DIFFS={
 };
 /* ---------------- KING OF THE HILL ---------------- */
 const KOTH_R=5;        // hill control radius (tiles) at map centre
+const KOTH_BANK=2.9;   // ...and on the Backyard, how far the hill reaches past the paddling pool's water: about the same standing room as the plain circle
 const KOTH_TARGET=150; // seconds of SOLE control needed to win
 /* ---------------- VICTORY & PLACEMENT TUNABLES ----------------
    v43: one home for the numbers that used to be repeated across gameplay checks,
