@@ -1,4 +1,4 @@
-# Plastic Warfare headless test harness (updated at v117)
+# Plastic Warfare headless test harness (updated at v118)
 
 This is the development record: every release, what it was told to build, what it
 actually cost, and the traps learned. If you are new to the project, read
@@ -7,12 +7,12 @@ actually cost, and the traps learned. If you are new to the project, read
 
 **How to read this file, because it is not in release order and it is long.**
 It grew by prepending onto the MIDDLE: about a sixth of the way down (search for
-`## v117`) the per-release chapters begin and run newest-first back to v88, under
+`## v118`) the per-release chapters begin and run newest-first back to v88, under
 ~1,100 lines of finished roadmap history plus `## Assembly` and `## Running`. The
 roadmap chapters are HISTORY, not work in flight — the last of the three landed
 at v97 and nothing is outstanding. Practical route:
 
-- **What shipped recently:** the `## v117`, `## v116`, `## v115` and `## v113` sections, and on
+- **What shipped recently:** the `## v118`, `## v117`, `## v116`, `## v115` and `## v113` sections, and on
   down (v107 has three owner passes of its own; `## v104` covers v104 through
   v104.4 in one chapter). Each one is the finding, the change, and what it
   measured.
@@ -962,7 +962,7 @@ because v91 made that file GENERATED and moved every edit into `source/`.
 
 **The rule it states did NOT go away and still governs**: a one-shot is spent
 the moment it runs, and only the CURRENT release's one-shots ship. In `harness/`
-that is honoured exactly - one pair (`recut_v117.js` / `repin_v117.py` as of v117), carried
+that is honoured exactly - one pair (`recut_v117.js` / `repin_v117.py` as of v118), carried
 forward by the release that MOVES the trails rather than by every release, which
 is why the pair can be versions behind the game (see `../CLAUDE.md`).
 
@@ -1205,6 +1205,42 @@ error a reader would see as anything but an odd blank report. `sim_report.js` no
 compiles the page's script block with `new Function` before writing (compiles, does
 not run) and refuses to emit a page that cannot execute. Verified by injecting that
 exact bug: exit 2, and the message names the block.
+
+## v118 — the 3D models everywhere else (not part of a roadmap)
+
+Two model corrections from the owner's numbered gallery, and "the menu background and also
+the field manual are still using the old, flat models. Update these and anywhere else".
+`tail_v118.js` (T103, 33 checks; the suite is **7,337**). `triage.sh` reads "sim unchanged",
+30 pins hold; nothing was recut.
+
+**How "anywhere else" was found:** every reader of the baked sprites (`SPR.inf`, `.veh`,
+`.bld`) was listed from the source. That gave portraits, tiles, the army strip, the placement
+outline, the manual's grid and preview, and the parade; parachute drops came from reading
+`drawStrikes`. T103.C pins the list of files, so a new reader has to declare itself.
+
+**Left as effects on purpose:** shells and rockets in flight, explosions, cursors and icons,
+minimap blips. None has a model, and none stands beside one.
+
+**The proof that borrowing the view is safe.** Real Chromium, software 3D, one match held
+still: a frame, then a portrait, a preview, a parade and a placement cell, then the frame
+again. **0 pixels different**, same `hashState()`, `G` and every `V3` field restored. A throw
+in the middle drops to the classic look with the match intact.
+
+**Cost,** on software rendering (a real graphics card has NOT been timed): about 65 ms for
+the first picture of each thing, cached after that, and about 70 ms once to lay the
+parade's lawn.
+
+**What reading the frames caught:**
+
+- A parachute lit by the battlefield's sun blew out to white; its cloth is painted much
+  darker than it looks (v117's lesson again).
+- Flowers stood on the lines the ranks march along.
+- The Signal Runner's aerial and the Bazooka's tube shrank the men to dots when the crop
+  fitted the whole model. The crop is a fixed window now.
+- The parade's fade counted frames, so a slow computer took ten seconds over it. It goes by
+  the clock.
+- Portraits lit like the lawn were too dark on the panel's dark green; `v3Cell` has its own
+  brighter lamps.
 
 ## v117 — every map in 3D (not part of a roadmap)
 
@@ -7046,10 +7082,15 @@ check count still read 5,973. That is the failure mode this section exists to
 prevent, so: **a release that adds a tail adds a paragraph HERE as well as its
 own chapter above.**
 
-**The suite stands at 7,304 checks** (7,222 at v116, 7,143 at v115, 7,097 at v114, 7,044 at v113, 7,010 at v112, 6,964 at v111, 6,923 at v110, 6,895 at v109, 6,862 at v108, 6,830 at
+**The suite stands at 7,337 checks** (7,304 at v117, 7,222 at v116, 7,143 at v115, 7,097 at v114, 7,044 at v113, 7,010 at v112, 6,964 at v111, 6,923 at v110, 6,895 at v109, 6,862 at v108, 6,830 at
 v107.3, 6,810 at v107.2, 6,787 at v107.1, 6,716 at v107, 6,083 at v106, 6,039 at
 v105.1, 6,009 at v105, 5,973 at v104.4, 5,766 at v103, 5,694 at v102, 5,638 at
 v101, 5,587 at v100).
+
+v118 adds `tail_v118.js` (T103, 33 checks), riding segment 3. A is the Grenadier without a
+gun, B the depot's seams, C every picture asking for the model first, D the stage giving
+the match everything back, E the parachute drops. Two pins were consciously edited: the file
+order (T69.D) and the version (T75.B).
 
 v117 adds `tail_v117.js` (T102, 82 checks), riding segment 3. A is a model or a
 builder for everything six seeds of all seven maps deal, B the drawn spill against the

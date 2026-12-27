@@ -83,7 +83,9 @@ def soldier(name, kind, m, md):
         arm(1,(1.2,1.25,ch.z-.3),(2.2,.7,ch.z+.25));g.box((2.45,.7,ch.z+.4),(.8,.2,.26),bev=.05,m=k_);g.box((2.25,.7,ch.z+.12),(.24,.2,.48),bev=.05,m=k_)
     elif kind=='grenadier':
         arm(-1,(-1.25,-1.4,ch.z+.9),(-1.6,-1.15,ch.z+2.15));g.sph((-1.65,-1.13,ch.z+2.5),.34,(.9,.9,1.15),m=k_,seg=12);g.cyl((-1.65,-1.13,ch.z+2.8),(-1.55,-1.13,ch.z+3.0),.1,m=GD(),seg=8)
-        arm(1,(1.35,1.15,ch.z-.55),(1.75,.25,ch.z-.45));rifle((-.5,-.55,ch.z-1.25),(3.2,.75,ch.z+.1))
+        arm(1,(1.25,1.25,ch.z-.05),(2.35,1.0,ch.z+.45));p.limb((2.4,1.0,ch.z+.46),(2.72,.96,ch.z+.56),.12)     # no rifle (owner, 2026-12-27): the free arm lines up the throw
+        g.box(hip+V((.1,.95,-.25)),(.7,.42,.8),bev=.08,m=md)                                                       # the satchel, with two more clipped to it, as drawn
+        for x in(-.08,.34):g.sph(hip+V((x,1.26,-.12)),.2,(.9,.9,1.15),m=k_,seg=10);g.cyl(hip+V((x,1.26,.08)),hip+V((x,1.26,.2)),.06,m=GD(),seg=6)
     elif kind=='bazooka':
         z=ch.z+.95;y=-.75
         arm(-1,(.55,-1.45,z-1.25),(.85,y,z-.4)); arm(1,(1.35,.65,z-1.1),(1.75,y+.05,z-.32))
@@ -124,6 +126,23 @@ def soldier(name, kind, m, md):
         for s in(-1,1):g.limb((2.7,-1.3,3.2),(3.5,-1.3+s*.8,.2),.1,m=k_)
         g.box((-1.1,1.3,.5),(.95,.75,.6),bev=.06,m=WD())
     return two(name,p,g,m,.078*(1.06 if kind in('gunner','sarge') else 1))
+
+def chute(name,m,cord):
+    """what a dropped man or crate hangs under (v118): eight gores of cloth, scalloped, on cords.
+    The origin is the point the cords meet, and the canopy is one tile across."""
+    p=Part();G=8;n=6;q=5;vs=[];R=.5;H=.62
+    for j in range(q+1):
+        t=j/q*1.36
+        for i in range(G*n):
+            a=i/(G*n)*2*math.pi;b=abs(math.sin(a*G/2));r=R*math.sin(t)/math.sin(1.36)*(.955+.045*b)
+            vs.append((math.cos(a)*r,math.sin(a)*r,H+.3*math.cos(t)-(0 if j<q else .035*(1-b))))
+    N=G*n;fs=[(j*N+i,(j+1)*N+i,(j+1)*N+(i+1)%N,j*N+(i+1)%N) for j in range(1,q) for i in range(N)]+[(N+i,N+(i+1)%N,0) for i in range(N)]
+    me=bpy.data.meshes.new('silk');me.from_pydata(vs,[],fs);o=bpy.data.objects.new('silk',me);bpy.context.collection.objects.link(o)
+    bpy.context.view_layer.objects.active=o;bpy.ops.object.select_all(action='DESELECT');o.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.mesh.delete_loose();bpy.ops.mesh.select_all(action='SELECT');bpy.ops.mesh.normals_make_consistent(inside=False);bpy.ops.object.mode_set(mode='OBJECT')
+    sd=o.modifiers.new('s','SOLIDIFY');sd.thickness=.018;me.materials.append(m);p.o.append(o)
+    for i in range(G):a=i/G*2*math.pi;p.cyl((0,0,0),(math.cos(a)*R*.95,math.sin(a)*R*.95,H+.02),.006,m=cord,seg=5)
+    return p.join(name)
 
 # ---------------------------------------------------------------- vehicles
 def wheels(p,xs,y0,y1,r,m,bolts=0):

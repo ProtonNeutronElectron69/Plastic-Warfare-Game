@@ -106,10 +106,11 @@ function infoFake(kind,key){
 }
 /* --- portrait tiles for the grid (v27 crop recipe; barricade live-paints) --- */
 function infoPortraitCv(kind,key,fac){
- const Pz=56,cv=document.createElement('canvas');cv.width=Pz;cv.height=Pz;const c=cv.getContext('2d');
+ const three=v3Pics(),Pz=three?112:56,cv=document.createElement('canvas');cv.width=Pz;cv.height=Pz;const c=cv.getContext('2d');
  const grd=c.createLinearGradient(0,0,Pz,Pz);grd.addColorStop(0,'#33402a');grd.addColorStop(1,'#141b0e');
  c.fillStyle=grd;c.fillRect(0,0,Pz,Pz);
  try{
+  if(three&&v3Portrait(c,kind,key,fac,Pz,Pz,10))return cv; // v118: the model's own picture
   if(kind==='unit'){
    const t=U[key];
    if(t.a==='inf'){
@@ -278,6 +279,10 @@ function infoLoop(){
      f.tvis eases to the frozen hull angle and the barrel centres. */
   if(f.t.a==='heli')f.rot=(f.rot||0)+.5;         // rotor spin
  }else if(f.key==='guardtower'){f.tface=(f.tface+.008)%(Math.PI*2)} // gun sweep
+ /* v118: the model on the real lawn. The canvas is twice as fine for it, because a
+    model has something to show there and the drawings did not. */
+ const three=v3Pics(),cw=three?960:480;if(cv.width!==cw){cv.width=cw;cv.height=cw*340/480}
+ if(three&&v3Preview(cv,c,f,INFO.t))return;
  const g=infoGround();
  c.clearRect(0,0,cv.width,cv.height);
  // vertical extents in stub world space (orgX=0: world (0,0) -> screen (0,0))

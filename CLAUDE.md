@@ -6,7 +6,7 @@ every session, so anything here is paid for every time.
 **Where everything else is:**
 
 - **[`HISTORY.md`](HISTORY.md)** holds the finished record: the release ledger, one
-  chapter per release (v117 down to v89, newest first), roadmaps 2 and 3, and the
+  chapter per release (v118 down to v89, newest first), roadmaps 2 and 3, and the
   older balance tables. Do not read it front to back. Use the table in "Before you
   touch a subsystem" below to find the chapter you need, and read that one.
 - **[`harness/README.md`](harness/README.md)** is the full evidence behind each
@@ -21,7 +21,7 @@ I build", that is the section.
 The game is **assembled from `source/`** into one file, `plastic-warfare.html`
 (~15.1MB), by `./build.sh` at the repo root. Everything — simulation, rendering,
 audio, UI, netcode — is still one `<script>` block in the shipped file; it is
-written as 41 files listed in `source/order.txt`. Nothing is downloaded at play
+written as 42 files listed in `source/order.txt`. Nothing is downloaded at play
 time; the one piece of third-party code, three.js, is bundled in (v116).
 The recorded sound set (25 voices in 35 mp3 takes, `assets/snd/`, since v92 —
 the voices that repeat fastest carry alternates, which is why takes outnumber
@@ -53,18 +53,17 @@ straight in a browser.
 The owner has **no coding experience**. Explain things in plain language. Do not
 lead with implementation detail unless asked.
 
-## Where the game stands (v117)
+## Where the game stands (v118)
 
-The game is at **v117**. Roadmaps 1 to 3 are complete, every release has shipped as
+The game is at **v118**. Roadmaps 1 to 3 are complete, every release has shipped as
 its own PR and merged, and **nothing is in flight**, so a fresh session starts from
 `origin/main` with no handover state to reconstruct. The one-line-per-release ledger
 is at the top of `HISTORY.md`.
 
 **Known open fronts:**
 
-- **The "some tweaks" the owner still wants on v116's models** (said at the merge, not
-  yet listed). v117's six maps they have played: "Looks good", with solid decorations
-  asked for and added before the merge.
+- **Tweaks to the 3D models arrive as numbers from the owner's comparison gallery.** The
+  first two (2 Grenadier, 33 Supply Depot) shipped at v118; more may follow.
 - **The two Roadmap 4 items** below: the infantry barks and a fifth army.
 - `T26.C`'s air-value question is still open, and is untouched by any of it.
 
@@ -72,7 +71,7 @@ is at the top of `HISTORY.md`.
 
 ```sh
 cd harness && ./build.sh && ./triage.sh     # ~30s: proves the tree is sound
-QUIET=1 ./seg.sh all                        # ~400s: 7,304 checks, expect 0 failures
+QUIET=1 ./seg.sh all                        # ~400s: 7,337 checks, expect 0 failures
 ```
 
 **One known flake, and it is not yours.** `T43.M` fails roughly one run in four,
@@ -113,7 +112,7 @@ a doc comment edited after the last build is enough to fail `--check`.
 
 ```sh
 ./triage.sh              # ~25s: "did the simulation move, and which tails care?"
-QUIET=1 ./seg.sh all     # full suite in parallel, ~400s. 7,304 checks at v117.
+QUIET=1 ./seg.sh all     # full suite in parallel, ~400s. 7,337 checks at v118.
 QUIET=1 ./seg.sh 1       # or a single segment: 1, 2a, 2b, 2c, 3
 python3 verify_v58.py    # 32 extra source-text checks, not part of seg.sh
 ```
@@ -405,7 +404,8 @@ Every row is a place where a past release paid for a lesson. Read the named
 | Floors and ground painting | v108, v107.2, v107.3 |
 | Lighting, glow, anything drawn at night | v114, v109, v101, Roadmap 3 (v96) |
 | Sprites, textures, the renderer | Roadmap 3, plus the traps just below |
-| The 3D look, models, anything drawn in 3D | v117, v116 |
+| The 3D look, models, anything drawn in 3D | v118, v117, v116 |
+| Portraits, build buttons, the menu background, the Field Manual's pictures | v118 |
 | The 3D floors, spills, rugs and room edges | v117 |
 | Building animations, smoke, flags | v116, v114, v111 |
 | Music | v104 (all four passes) |
@@ -435,6 +435,13 @@ one answer to "which tiles does this prop close", read off the model's real foot
 (`PROP_FOOT`); `M.solid` remembers them, and no later pass may hand one back. A new
 prop needs a `PROP_BLK` and a `PROP_FOOT` row, and is placed only where `fits()` says.
 T102.G to T102.J hold all of it. `M.deco` (grass, crumbs, crayons) stays walk-over.
+
+**Every picture of a unit or building outside the battlefield is the 3D model too
+(v118).** Portraits, buttons, the Field Manual, the menu's parade, placement outlines and
+parachute drops ask `25f-view3d-stage.js` first and keep their flat drawing as the
+fallback. The stage borrows the match's one graphics view: **a new field that a 3D file
+writes on `V3` belongs in `V3_OWN`, or it leaks the menu's scene into a live match**
+(T103.D), and nothing outside `v3Stage(fn)` may draw on it.
 
 **Standing traps for the renderer and the art:**
 

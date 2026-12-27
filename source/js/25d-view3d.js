@@ -103,14 +103,20 @@ function v3Boot(){
   v3Setup(threeLib()).then(()=>{v3SyncUI()},e=>{console.warn('[pw] 3D view off, using the classic look:',e);V3={dead:String(e&&e.message||e)};v3SyncUI()});
  }catch(e){console.warn('[pw] 3D view off, using the classic look:',e);V3={dead:String(e&&e.message||e)}}
 }
+/* the camera and the two lamps, for the battlefield and for the stage (25f) alike */
+function v3Cam(){const C=new V3.T.OrthographicCamera(-1,1,1,-1,.1,400);C.layers.enable(1);return C}
+function v3Lamps(own,scene){
+ const T=V3.T;
+ own.sun=new T.DirectionalLight('#fff0d6',3.4);own.sun.castShadow=true;own.sun.shadow.bias=-.0004;own.sun.shadow.normalBias=.012;own.sun.shadow.radius=3;own.sun.layers.enable(1);scene.add(own.sun,own.sun.target);
+ own.hemi=new T.HemisphereLight('#cfe4ff','#5c6440',.42);own.hemi.layers.enable(1);scene.add(own.hemi);
+}
 async function v3Setup(T){
  const v=V3;v.T=T;
  const R=v.R=new T.WebGLRenderer({canvas:v.cv,context:v.gl,antialias:true,alpha:true,preserveDrawingBuffer:true});
  R.setPixelRatio(1);R.autoClear=false;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1;
- v.scene=new T.Scene();v.cam=new T.OrthographicCamera(-1,1,1,-1,.1,400);v.cam.layers.enable(1);
+ v.scene=new T.Scene();v.cam=v3Cam();
  const pm=new T.PMREMGenerator(R);v.scene.environment=pm.fromScene(new T.RoomEnvironment(),.03).texture;pm.dispose();
- v.sun=new T.DirectionalLight('#fff0d6',3.4);v.sun.castShadow=true;v.sun.shadow.bias=-.0004;v.sun.shadow.normalBias=.012;v.sun.shadow.radius=3;v.sun.layers.enable(1);v.scene.add(v.sun,v.sun.target);
- v.hemi=new T.HemisphereLight('#cfe4ff','#5c6440',.42);v.hemi.layers.enable(1);v.scene.add(v.hemi);
+ v3Lamps(v,v.scene);
  v.q=0;v.dts=[];v.sky=null;v.inst={};v.mats={};v.models={};v.pos=new WeakMap();v.fallen=[];v.near=new Map();v.o=new T.Object3D();v.m=new T.Matrix4();v.c=new T.Color();v.v3=new T.Vector3();
  v.u={tm:{value:0},ln:{value:0},lp:{value:[]},lc:{value:[]},ld:{value:[]},night:{value:0},flat:{value:null},dec:{value:null},mask:{value:null},wind:{value:1},N:{value:64}};
  for(let i=0;i<V3_LIGHTS;i++){v.u.lp.value.push(new T.Vector4());v.u.lc.value.push(new T.Vector4());v.u.ld.value.push(new T.Vector4(0,-1,0,-2))}
@@ -145,6 +151,7 @@ function v3Toggle(){
  v3SyncUI();
 }
 function v3SyncUI(){
+ lastSelSig='';lastArmySig='';if(INFO.open)infoBuildGrid(); // v118: the portraits and build buttons follow the look
  const btn=document.getElementById('apView');if(!btn)return;
  const dead=!V3||V3.dead;
  btn.textContent=dead?'🎨 Look: Classic (3D not available)':'🎨 Look: '+(V3_WANT?'3D':'Classic');btn.disabled=!!dead;
@@ -198,7 +205,7 @@ function v3Mat(name,fac,col){
  else if(name==='dome')m=v3Plastic(col,{roughness:.07,clearcoat:1,envMapIntensity:1.7},1);
  else if(name==='wing')m=v3Plastic(col,{roughness:.15,transparent:true,opacity:.5,side:v.T.DoubleSide,depthWrite:false});
  else if(/^(leaf|petal|dryleaf|stem|puff|paper)$/.test(name))m=v3Plastic(tint||col,{roughness:.65,clearcoat:.05,side:v.T.DoubleSide});
- else if(/terra|soil|wood|rock|cream|hill|card|paperw|crumb|fur|puff|bag/.test(name)||/^(sand|fabric|tissue|lint|spong|slip|lining|sole|rug|trunk|hair|web|mag|page|string|footp|bread|sugar|star|tape|rubber|eraser|dyep|cork)/.test(name))m=v3Plastic(tint||col,{roughness:.92,clearcoat:0,envMapIntensity:.4,side:name==='dyep'||name==='tissue'?v.T.DoubleSide:v.T.FrontSide});
+ else if(/terra|soil|wood|rock|cream|hill|card|paperw|crumb|fur|puff|bag/.test(name)||/^(sand|fabric|tissue|lint|spong|slip|lining|sole|rug|trunk|hair|web|mag|page|string|silk|footp|bread|sugar|star|tape|rubber|eraser|dyep|cork)/.test(name))m=v3Plastic(tint||col,{roughness:.92,clearcoat:0,envMapIntensity:.4,side:name==='dyep'||name==='tissue'?v.T.DoubleSide:v.T.FrontSide});
  else if(/gold|copper|chrome|brass|^tin$/.test(name))m=v3Plastic(col,{metalness:.7,roughness:.3});
  else m=v3Plastic(tint||col);
  return v.mats[key]=m;
@@ -567,7 +574,7 @@ function v3Lights(items,gx,gy){
   const o=it[2];
   if(it[3]==='prop'){if(n>.3&&(o.t==='lamp'||o.t==='lampshade'))add(o.x+.2,1.5,o.y+.2,4.4,[1,.72,.38],1.7*n,3)}
   else if(it[3]==='unit'){
-   if(!(o.flash>0))continue;const f=clamp(o.flash/.1,0,1);
+   if(!(o.flash>0)||o.t.w==='g')continue;const f=clamp(o.flash/.1,0,1);
    if(o.t.w==='f'){const q=o.target&&o.target.x!=null?o.target:o;add((o.x+q.x)/2,.4,(o.y+q.y)/2,2.8,[1,.5,.16],2.6*f,6)}
    else{const a=turreted(o.t)&&o.tvis!=null?o.tvis:o.tface!=null?o.tface:o.face,big=o.t.a!=='inf';add(o.x+Math.cos(a)*(big?.9:.5),(o.t.fly?.9:.55),o.y+Math.sin(a)*(big?.9:.5),big?2.4:1.5,[1,.78,.42],(big?2.2:1.3)*f,4)}
   }else if(it[3]==='bld'&&n>.3&&(o.prog==null||o.prog>=1)&&o.hp>0&&see(o.x,o.y)){
@@ -583,6 +590,19 @@ function v3Lights(items,gx,gy){
  L.sort((a,b)=>b.pri-a.pri);const m=Math.min(V3_LIGHTS,L.length);v.u.ln.value=m;
  for(let i=0;i<m;i++){const q=L[i];v.u.lp.value[i].set(q.x,q.h,q.y,q.r);v.u.lc.value[i].set(q.c[0]*q.i,q.c[1]*q.i,q.c[2]*q.i,1);if(q.dir)v.u.ld.value[i].set(...q.dir);else v.u.ld.value[i].set(0,-1,0,-2)}
 }
+/* the game's own 2:1 projection, as a real camera: 30 degrees up, looking down the board's diagonal */
+function v3Aim(cx,cy,z,w,h){
+ const vw=w/z,vh=h/z,sx=cx+vw/2-G.orgX,sy=cy+vh/2,gx=(sx/HW+sy/HH)/2,gy=(sy/HH-sx/HW)/2,PX=HW*Math.SQRT2,hw=vw/PX/2,hh=vh/PX/2,C=V3.cam,e=Math.PI/6,D=60;
+ C.left=-hw;C.right=hw;C.top=hh;C.bottom=-hh;C.updateProjectionMatrix();
+ C.position.set(gx+D*Math.cos(e)*Math.SQRT1_2,D*Math.sin(e),gy+D*Math.cos(e)*Math.SQRT1_2);C.lookAt(gx,0,gy);
+ return {gx,gy,hw,hh,vw,vh};
+}
+/* the shadow map follows the view in whole-texel steps, or every shadow edge would crawl */
+function v3Sun(gx,gy,r){
+ const v=V3,q=2*r/v.sun.shadow.mapSize.x,tx=Math.round(gx/q)*q,ty=Math.round(gy/q)*q,sd=v.sky.d,sc=v.sun.shadow.camera;
+ v.sun.target.position.set(tx,0,ty);v.sun.position.set(tx+sd.x*40,sd.y*40,ty+sd.z*40);
+ if(sc.right!==r){sc.left=sc.bottom=-r;sc.right=sc.top=r;sc.near=1;sc.far=120;sc.updateProjectionMatrix()}
+}
 /* Called first by renderCore. Answers null for "paint the classic look", or this
    frame's list of things after laying the finished 3D picture on `c`. */
 function v3Frame(c,cx,cy,z){
@@ -595,14 +615,8 @@ function v3Frame(c,cx,cy,z){
   v3SkySet(dayPhase().key,1-Math.exp(-v.dt*.9));for(let i=0;i<3;i++)V3_NT[i]=v.sky.nt[i];
   const w=view.width,h=view.height,ss=V3_Q[v.q].ss,rw=Math.max(2,Math.round(w*ss)),rh=Math.max(2,Math.round(h*ss));
   if(v.cv.width!==rw||v.cv.height!==rh)v.R.setSize(rw,rh,false);
-  // the game's own 2:1 projection, as a real camera: 30 degrees up, looking down the board's diagonal
-  const vw=w/z,vh=h/z,sx=cx+vw/2-G.orgX,sy=cy+vh/2,gx=(sx/HW+sy/HH)/2,gy=(sy/HH-sx/HW)/2,PX=HW*Math.SQRT2,hw=vw/PX/2,hh=vh/PX/2,C=v.cam,e=Math.PI/6,D=60;
-  C.left=-hw;C.right=hw;C.top=hh;C.bottom=-hh;C.updateProjectionMatrix();
-  C.position.set(gx+D*Math.cos(e)*Math.SQRT1_2,D*Math.sin(e),gy+D*Math.cos(e)*Math.SQRT1_2);C.lookAt(gx,0,gy);
-  // the shadow map follows the view in whole-texel steps, or every shadow edge would crawl
-  const r=Math.ceil(Math.max(hw,hh*2)*1.12+2),q=2*r/v.sun.shadow.mapSize.x,tx=Math.round(gx/q)*q,ty=Math.round(gy/q)*q,sd=v.sky.d,sc=v.sun.shadow.camera;
-  v.sun.target.position.set(tx,0,ty);v.sun.position.set(tx+sd.x*40,sd.y*40,ty+sd.z*40);
-  if(sc.right!==r){sc.left=sc.bottom=-r;sc.right=sc.top=r;sc.near=1;sc.far=120;sc.updateProjectionMatrix()}
+  const {gx,gy,hw,hh,vw,vh}=v3Aim(cx,cy,z,w,h);
+  v3Sun(gx,gy,Math.ceil(Math.max(hw,hh*2)*1.12+2));
   const inView=(x,y)=>{const a=isoX(x,y)-cx,b=isoY(x,y)-cy;return a>-170&&a<vw+170&&b>-120&&b<vh+200};
   const items=bandItems(inView);
   v3Trodden();if(v.dDirty&&v.fr-(v.dT||0)>12){v.dT=v.fr;v.dDirty=0;v.dtx.needsUpdate=true}
@@ -612,7 +626,7 @@ function v3Frame(c,cx,cy,z){
   if(G.mode==='ctf')for(const f of G.flags){v3Put('flagstand',f.owner.fac,f.hx,0,f.hy,0);if(f.home)v3Put('ctfflag','flag_'+f.owner.fac,f.hx,.1,f.hy,-.3)}
   if(G.mode==='surv'&&G.surv)v3Put('ctfflag','flag_white',G.surv.fx,0,G.surv.fy,-.3,.85);
   for(const q of v.statics)v3Put(q[0],q[1],q[2],q[3],q[4],q[5],q[6]);
-  v3Fallen();v3Lights(items,gx,gy);v3Flush();
+  v3Drops();v3Fallen();v3Lights(items,gx,gy);v3Flush();
   v.R.setClearColor(0,0);v.cam.layers.set(0);v.cam.layers.enable(1);v.R.shadowMap.autoUpdate=true;v.R.clear();v.R.render(v.scene,v.cam);
   c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(v.cv,0,0,w,h);c.restore();
   return items;

@@ -7,7 +7,7 @@ out in Python, which Blender turns into one smooth moulded piece.
 | File | What is in it |
 |---|---|
 | `kit.py` | The shared moulding tools: rounded boxes, tubes, wheels, soldiers' joints, and the soft edges that make a shape read as cast plastic. |
-| `units.py` | All 26 units. Soldiers are posed figures on a moulded base; vehicles come apart into hull and turret so the turret can turn. |
+| `units.py` | All 26 units. Soldiers are posed figures on a moulded base; vehicles come apart into hull and turret so the turret can turn. Also the parachute (`chute`), whose cloth is painted darker than it should look because the sun is bright. |
 | `buildings.py` | All 19 buildings and walls, with the parts that move (radar dish, tower gun, turbine blades, windsock) as separate pieces. |
 | `yard.py` | The Backyard: gnome, pot, hose, soccer ball, picnic things, insects, nests, supplies, crates and flags. |
 | `rooms.py` | The other six maps: kitchen, sandbox, living room, desk, bathroom and attic. Long things (pencil, shovel, rug roll) start at the origin and run along +X at their true length, and the game stretches them to fit. |

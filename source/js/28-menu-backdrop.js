@@ -17,9 +17,12 @@
      drawTrooper path while SPR is still empty. The call is wrapped in
      infoStub anyway, so any G read inside the painters sees the stub and G is
      restored in a finally within the same synchronous callback.
-   Nothing here is hashed, serialized, or reachable from the sim step. */
+   Nothing here is hashed, serialized, or reachable from the sim step.
+   v118: with the 3D look on, the same six ranks are drawn as models on a real
+   lawn by v3Parade (25f-view3d-stage.js). Everything below is still what a
+   computer without a graphics card shows. */
 const MENUBG={cv:null,c:null,cells:{inf:{},veh:{}},lanes:[],tile:null,pat:null,
- ready:false,W:0,H:0,dpr:1,t0:0};
+ ready:false,W:0,H:0,dpr:1,t0:0,f3:0};
 const MENUBG_RM=(typeof matchMedia==='function')&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* --- THE PARADE, WIDENED AT v105 ---
    Owner ask: every unit in the game marches, and there are more of them on
@@ -226,6 +229,10 @@ function menubgFrame(t){
  const ms=MENUBG_RM?0:(t-MENUBG.t0);
  c.setTransform(MENUBG.dpr,0,0,MENUBG.dpr,0,0);
  c.clearRect(0,0,W,H);
+ // v118: the parade on a real lawn, faded in over the flat floor when the 3D look is ready
+ const three=v3Pics()&&MENUBG.lanes.length>0;
+ if(!three)MENUBG.f3=0;
+ if(!(three&&MENUBG.f3>=1)){
  // floor: cover-scaled so the tile is cropped, never letterboxed
  const DW=TW*3,DH=TH*3;
  if(!MENUBG.pat)MENUBG.pat=c.createPattern(menubgFloor(),'repeat');
@@ -234,7 +241,7 @@ function menubgFrame(t){
  c.save();c.scale(s,s);c.translate(dx,dy);
  c.fillStyle=MENUBG.pat;c.fillRect(-dx,-dy,W/s+2,H/s+2);c.restore();
  // the ranks
- if(MENUBG.ready){
+ if(MENUBG.ready&&!three&&!(v3Coming()&&t-MENUBG.t0<9000)){
   const tick=ms*.03,zoom=Math.max(.75,Math.min(1.35,H/860));
   infoStub(()=>{
    INFO.stub.tick=tick;INFO.stub.orgX=0;
@@ -248,6 +255,12 @@ function menubgFrame(t){
     }
    }
   });
+ }
+ }
+ if(three){
+  
+  if(!MENUBG.f3)MENUBG.t3=t;                 // half a second by the clock, however slow the computer
+  c.globalAlpha=MENUBG.f3=clamp((t-MENUBG.t3)/500,.01,1);v3Parade(c,W,H,ms);c.globalAlpha=1;
  }
  // depth haze sits ON TOP of the ranks so a rank and its shadow recede together
  const hz=c.createLinearGradient(0,0,0,H);

@@ -105,3 +105,4 @@ tail_v114.js
 tail_v115.js
 tail_v116.js
 tail_v117.js
+tail_v118.js

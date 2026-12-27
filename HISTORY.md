@@ -10,7 +10,7 @@ chapter is under the same version in `harness/README.md`.
 **Read each chapter as of its own release.** Check counts, "the suite is N now" and
 "the pair in the tree" were true when written; `CLAUDE.md` has today's.
 
-**Order:** the ledger, then one chapter per release newest first (v117 to v89), the
+**Order:** the ledger, then one chapter per release newest first (v118 to v89), the
 older balance baselines, then roadmaps 3 and 2. A new release adds a ledger row and a
 chapter at the top of the release chapters.
 
@@ -39,6 +39,38 @@ first. Since then:
 | **v115** | owner pass | the computer opponents: more trucks and outposts, no hoarded batteries, attacks that gather before they go in, allies no longer counted as enemies; and for every army, the player's included, units that walk round fires, settle instead of shoving, and make way. Won 15 of 16 four-army matches against v114's bots |
 | **v116** | owner pass | the Backyard in 3D: every unit, building, creature and yard object as a real moulded model under one real light, with the classic look kept whole underneath as the fallback and as a switch. The other six maps wait for the owner's verdict (v115 is the computer-opponent pass, worked in parallel) |
 | **v117** | owner pass | the other six maps in 3D, each floor, spill and decoration rebuilt from its own drawing, and the freshly mown stripes back on the Backyard's lawn; then every decoration made solid, the paddling pool first |
+| **v118** | owner pass | the 3D models everywhere else: the menu's parade, the Field Manual, portraits, buttons, placement outlines and parachute drops; the Grenadier loses his rifle and the Supply Depot gets its roof panels back |
+
+## v118 — the 3D models everywhere else (not part of a roadmap)
+
+The owner, on 2026-12-27, from the numbered comparison gallery: "2 Grenadier: Get rid of
+the rifle. Grenade only is fine" and "33 Supply Depot: Add the subtle strip panels back to
+the roof"; and a minute later, "it looks like the menu background and also the field
+manual are still using the old, flat models. Update these and anywhere else to the new 3D
+models." `tail_v118.js` (T103, 33 checks; the suite is 7,337). Full evidence in the v118
+section of `harness/README.md`. No trail moved, so `recut_v117` / `repin_v117` stay.
+
+- **The Grenadier** throws with one arm and aims with the other, two spare grenades at his
+  hip, in both looks. With no gun he has no muzzle flash either.
+- **The Supply Depot's** roof is four sagging strips of cloth with three thin dark seams.
+- **`25f-view3d-stage.js` is one small stage for every picture that is not the
+  battlefield.** `v3Portrait` draws portraits, train and build buttons, the army list and
+  the manual's lists; `v3Preview` the manual's big picture; `v3Parade` the menu; `v3Cell` the
+  outline under the cursor while placing; `v3Drops` what comes down by parachute, under a
+  new `chute` model.
+- **Everything still falls back.** Each caller asks for the model first and draws the flat
+  picture if it is refused, and the classic look's button changes all of them at once.
+
+Three things worth carrying forward:
+
+- **One graphics card view, borrowed.** A second one would load every model twice. The
+  stage swaps its own scene, lamps, lawn and camera in (`V3_OWN`), draws, copies the result
+  out and swaps the match's back, even when it fails. T103.D reads the source for any
+  field that is on neither list.
+- **A whole soldier is too small for a portrait.** On a 40-pixel button a man filling his
+  tile is a smudge, so soldiers are cropped at the chest (`V3_BUST`), as the drawn ones were.
+- **The models load after the menu appears.** The parade waits for them, for up to nine
+  seconds, then fades in; without that the old drawings flashed up and were swapped.
 
 ## v117 — every map in 3D (not part of a roadmap)
 
